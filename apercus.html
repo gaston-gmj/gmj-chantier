@@ -28,7 +28,7 @@ const DOCS=`ns:${NS}/_App chantier/_apercus/documents`;
 const MAXO=40*1048576, MAXPAGES=60, LONG=1800, MINI=480;
 const LS={get:(k,v)=>{ try{ const x=localStorage.getItem("gmjc:"+k); return x==null?v:JSON.parse(x) }catch(e){ return v } },set:(k,v)=>{ try{ localStorage.setItem("gmjc:"+k,JSON.stringify(v)) }catch(e){} }};
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const Q=new URLSearchParams(location.search), UNE={k:Q.get("k")||"",p:Q.get("p")||""};
+const Q=new URLSearchParams(location.search), UNE={k:Q.get("k")||"",p:Q.get("p")||""}, FILE=Q.get("file")==="1";
 const DBX={tok:LS.get("tok",null),root:LS.get("root",null)};
 const enteteSur=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>"\\u"+("000"+c.charCodeAt(0).toString(16)).slice(-4));
 const APPURL=location.origin+location.pathname.replace(/[^/]*$/,"");
@@ -102,6 +102,10 @@ async function modeUn(){ $("#Z").innerHTML=`<div class="carte"><p class="big">Pr
   try{ if(!UNE.k) UNE.k=await cle(UNE.p); const m=await preparer(UNE.p,UNE.k,t=>{ $("#et").textContent=t }); await supprimer(`${DOCS}/_demandes/${UNE.k}.txt`);
     $("#et").innerHTML=m.err?`<span class="err">${esc(libErr[m.err]||m.err)}</span>`:`<span class="ok">✔ Aperçu prêt</span>`; setTimeout(()=>window.close(),m.err?4000:700) }
   catch(e){ $("#et").innerHTML=`<span class="err">${esc(e.message||e)}</span>` } }
+/* petite fenêtre ouverte par la plateforme : traite les demandes déposées dans Dropbox (attend jusqu'à 20 s qu'elles arrivent), puis se ferme */
+async function modeFile(){ $("#Z").innerHTML=`<div class="carte"><p class="big">Préparation de l'aperçu…</p><p id="cours" class="mut">recherche des demandes</p><p class="mut" style="font-size:12px">Cette fenêtre se ferme d'elle-même. Le document s'affiche ensuite dans la plateforme.</p><table><tbody id="jr"></tbody></table></div>`;
+  const t0=Date.now(); let fait=0; while(Date.now()-t0<20000||fait===0&&Date.now()-t0<20000){ const n=await demandes(); fait+=n; if(n===0&&fait>0) break; if(n===0) await new Promise(z=>setTimeout(z,1500)) }
+  $("#cours").innerHTML=fait?`<span class="ok">✔ Aperçu prêt</span>`:`<span class="err">Aucune demande reçue.</span>`; setTimeout(()=>window.close(),fait?800:3000) }
 /* veille : traite les demandes de la plateforme, puis prépare d'avance les fichiers des dossiers en cours */
 let ARRET=false;
 async function battement(){ await ecrire(`${DOCS}/_veille.txt`,JSON.stringify({le:new Date().toISOString(),par:(LS.get("moi",{})||{}).email||""})).catch(()=>{}) }
@@ -126,6 +130,6 @@ async function modeVeille(){ $("#Z").innerHTML=`<div class="carte"><p class="big
 function ecranConnexion(msg){ $("#Z").innerHTML=`<div class="carte"><p class="big">Connexion à Dropbox</p><p>Connectez-vous avec le compte Dropbox qui a accès à « GMJ Group ». C'est à faire une seule fois sur cet ordinateur.</p>${msg?`<p class="err">${esc(msg)}</p>`:""}<button class="btn" id="cx">Se connecter avec Dropbox</button></div>`; $("#cx").onclick=connecter }
 (async()=>{ try{ if(!DBX.tok) return ecranConnexion(); if(!DBX.root) await initCompte(); await api("files/get_metadata",{path:`ns:${NS}/_App chantier`});
     await api("files/create_folder_v2",{path:`${DOCS}/_demandes`}).catch(()=>{});
-    if(UNE.p) return modeUn(); return modeVeille() }
+    if(FILE) return modeFile(); if(UNE.p) return modeUn(); return modeVeille() }
   catch(e){ console.error(e); if(!DBX.tok||e.status===401) return ecranConnexion(e.message); $("#Z").innerHTML=`<div class="carte"><p class="err"><b>Problème</b> : ${esc(e.message||e)}</p><p class="mut">Le compte Dropbox connecté sur cet ordinateur doit avoir accès au dossier « GMJ Group ».</p><button class="btn" onclick="location.reload()">Réessayer</button> <button class="btn l" id="dx">Changer de compte</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() } } })();
 </script></body></html>
