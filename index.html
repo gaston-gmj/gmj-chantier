@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.7.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.7.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -120,7 +120,10 @@ const MOTIFS=[
  [/^Réponse de (.+)$/,{ro:(m,a)=>`Răspuns de la ${a}`,it:(m,a)=>`Risposta di ${a}`}],
  [/^· (.+)$/,{ro:(m,a)=>"· "+tr(a),it:(m,a)=>"· "+tr(a)}]
 ];
-function dicoPlateforme(l){ let a={},b={}; try{ a=(S.plan&&S.plan.plan!==0&&S.plan.trad)||{}; b=(S.cfg&&S.cfg.trad&&S.cfg.trad[l])||{} }catch(e){} return {...b,...a} }
+function dicoPlateforme(l){ let a={},b={}; try{ const t=(S.plan&&S.plan.trad)||{}; a=(t[l]&&typeof t[l]==="object")?t[l]:(S.plan.langue===l&&!t.ro&&!t.it?t:{}); b=(S.cfg&&S.cfg.trad&&S.cfg.trad[l])||{} }catch(e){} return {...b,...a} }
+/* nom de fichier traduit pour l'affichage (le fichier garde son nom ; l'original reste lisible en petit) */
+function nomFichierHTML(n){ const m=String(n).match(/^(.*?)(\.[a-z0-9]{1,5})?$/i), base=m[1], ext=m[2]||"", l=langue(); if(l==="fr") return esc(n);
+  const t=(DICO[l]||{})[base]||dicoPlateforme(l)[base]; return t&&t!==base?`<span data-notr>${esc(t+ext)}<br><span class="mut pt">${esc(n)}</span></span>`:`<span data-notr>${esc(n)}</span>` }
 let TRC=null; function trCles(l){ const D=dicoPlateforme(l), k=Object.keys(D).filter(x=>x.length>=8).sort((a,b)=>b.length-a.length); return TRC={l,D,k,sig:k.length+"|"+Object.keys(D).length} }
 function tr(s){ const l=langue(); if(l==="fr"||!s) return s; const t=String(s), c=t.trim(); if(!c) return s; const pre=t.slice(0,t.indexOf(c)), suf=t.slice(t.indexOf(c)+c.length);
   const U=(DICO[l]||{})[c]; if(U!=null) return pre+U+suf;
@@ -311,10 +314,10 @@ function vueChantier(Z){ const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(pl
   $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${c.dossier}/${sd.photos||"Photos"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false,apercu:await apercus(f)}) }
     toast(DEMO?"Démo : les photos ne sont pas envoyées":`${F.length} photo(s) en cours d'envoi`); if(!DEMO) envoyerFile().then(()=>photosChantier(c,sd,true)) } }
 async function docsChantier(c,sd){ const Z=$("#docs"); const R=[["Plans",sd.plans||"Plans"],["Fiches techniques",sd.fiches||"Fiches techniques"],["Détails techniques",sd.details||"Détails techniques"]];
-  if(DEMO){ const D=S.docsDemo[c.uid]||{}; Z.innerHTML=R.map(([t])=>`<div class="carte"><h2>${t}</h2>${(D[t]||[]).map(n=>`<div class="lig"><span>📄 ${esc(n)}</span><span class="mut">ouvrir</span></div>`).join("")||`<p class="mut">Aucun document.</p>`}</div>`).join(""); return }
+  if(DEMO){ const D=S.docsDemo[c.uid]||{}; Z.innerHTML=R.map(([t])=>`<div class="carte"><h2>${t}</h2>${(D[t]||[]).map(n=>`<div class="lig"><span>📄 ${nomFichierHTML(n)}</span><span class="mut">ouvrir</span></div>`).join("")||`<p class="mut">Aucun document.</p>`}</div>`).join(""); return }
   if(!navigator.onLine){ Z.innerHTML=`<div class="carte mut">Les documents s'affichent quand le téléphone a du réseau.</div>`; return }
   const parts=await Promise.all(R.map(async([t,dos])=>{ try{ const E=(await listerDossier(`${c.dossier}/${dos}`)).filter(e=>e[".tag"]==="file").sort((a,b)=>a.name.localeCompare(b.name,"fr")); return [t,E] }catch(e){ return [t,null] } }));
-  Z.innerHTML=parts.map(([t,E])=>`<div class="carte"><h2>${t}</h2>${E===null?`<p class="mut">Dossier introuvable.</p>`:E.length?E.map(e=>`<div class="lig"><span>📄 ${esc(e.name)}</span><a href="#" data-ouv="${esc(e.path_lower)}">ouvrir</a></div>`).join(""):`<p class="mut">Aucun document.</p>`}</div>`).join("");
+  Z.innerHTML=parts.map(([t,E])=>`<div class="carte"><h2>${t}</h2>${E===null?`<p class="mut">Dossier introuvable.</p>`:E.length?E.map(e=>`<div class="lig"><span>📄 ${nomFichierHTML(e.name)}</span><a href="#" data-ouv="${esc(e.path_lower)}">ouvrir</a></div>`).join(""):`<p class="mut">Aucun document.</p>`}</div>`).join("");
   $$("[data-ouv]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouv}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
 /* aperçus manquants (photos prises avant la 1.4 ou déposées directement dans Dropbox) : créés à partir des miniatures de Dropbox, 25 par 25 */
 const APX={encours:new Set()};
