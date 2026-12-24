@@ -53,6 +53,12 @@ label.f>*{margin-top:4px}
 .vig .x{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(22,40,74,.85);color:#fff;font-size:14px;line-height:24px;padding:0;cursor:pointer}
 .vig .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;padding:4px;text-align:center;word-break:break-all}
 .duo{display:flex;gap:8px}.duo .btn{flex:1}
+.lb{position:fixed;inset:0;background:rgba(10,18,32,.94);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+.lb img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:6px;background:#222;min-width:120px;min-height:90px}
+.lbh{position:absolute;top:calc(8px + env(safe-area-inset-top));left:12px;right:8px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;gap:8px}
+.lbh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbx{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:20px;width:40px;height:40px;font-size:24px;line-height:40px;padding:0;cursor:pointer}
+.lbb{width:100%;max-width:420px}.lbb .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
 .big{font-size:30px;font-weight:700;letter-spacing:.5px}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:#16284A;color:#fff;padding:12px 14px;border-radius:12px;z-index:9;font-size:15px}
 .demo{background:#FFF3C4;color:#6B4E00;font-size:13px;padding:8px 12px;border-radius:10px;margin:0 0 10px}
@@ -75,7 +81,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.6.2",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.6.3",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -280,6 +286,12 @@ async function synchroApercus(dir,E){ if(DEMO||!navigator.onLine||APX.encours.ha
         for(let j=0;j<r.entries.length;j++){ const x=r.entries[j]; if(x[".tag"]!=="success") continue; const nom=L[j].name;
           try{ await ecrireFichier(`${adir}/${nom}.${k}.txt`,new Blob(["data:image/jpeg;base64,"+x.thumbnail],{type:"text/plain"}),true) }catch(e){ console.warn(e) } } } } }
   catch(e){ console.warn("aperçus",e) } finally{ APX.encours.delete(dir) } }
+/* photo en grand dans l'application : la miniature s'affiche tout de suite, puis une version 1024 px (Dropbox la prépare, quelques centaines de Ko) ; « Original » pour la pleine taille */
+async function ouvrirPhoto(p,nom,mini){ const o=document.createElement("div"); o.className="lb";
+  o.innerHTML=`<div class="lbh"><span>${esc(nom||"")}</span><button type="button" class="lbx" aria-label="Fermer">×</button></div><img alt="" src="${mini||""}"><div class="lbb"><button type="button" class="btn" id="lbo">Original (pleine taille)</button></div>`;
+  document.body.appendChild(o); const fermer=()=>{ o.remove(); if(o._u) URL.revokeObjectURL(o._u) }; o.querySelector(".lbx").onclick=fermer; o.onclick=e=>{ if(e.target===o) fermer() };
+  o.querySelector("#lbo").onclick=async()=>{ const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:p}); if(w) w.location=r.link }catch(e){ if(w) w.close(); toast("Original indisponible") } };
+  try{ const r=await api("files/get_thumbnail_v2",{resource:{".tag":"path",path:p},format:"jpeg",size:"w1024h768",mode:"fitone_bestfit"},{contenu:true,brut:true}); const u=URL.createObjectURL(await r.blob()); if(!o.isConnected){ URL.revokeObjectURL(u); return } o._u=u; o.querySelector("img").src=u }catch(e){ console.warn(e) } }
 async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(DEMO){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Les photos du chantier s'affichent ici.</p>`; return }
   if(!navigator.onLine){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Hors ligne.</p>`; return }
   try{ const E=(await listerDossier(`${c.dossier}/${sd.photos||"Photos chantier"}`)).filter(e=>e[".tag"]==="file"&&/\.(jpe?g|png|heic|webp)$/i.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified))).slice(0,24);
@@ -287,7 +299,7 @@ async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(D
     synchroApercus(`${c.dossier}/${sd.photos||"Photos"}`,(await listerDossier(`${c.dossier}/${sd.photos||"Photos"}`)).filter(e=>e[".tag"]==="file"&&/\.(jpe?g|png|heic|heif|webp)$/i.test(e.name)));
     const r=await api("files/get_thumbnail_batch",{entries:E.map(e=>({path:e.path_lower,format:"jpeg",size:"w256h256"}))},{rpcContenu:true});
     G.innerHTML=r.entries.map((x,i)=>x[".tag"]==="success"?`<img alt="${esc(E[i].name)}" src="data:image/jpeg;base64,${x.thumbnail}" data-ouv="${esc(E[i].path_lower)}">`:"").join("");
-    $$("img[data-ouv]",G).forEach(im=>im.onclick=async()=>{ const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:im.dataset.ouv}); if(w) w.location=r.link }catch(e){ if(w) w.close() } }) }
+    $$("img[data-ouv]",G).forEach(im=>im.onclick=()=>ouvrirPhoto(im.dataset.ouv,im.alt,im.src)) }
   catch(e){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Dossier photos introuvable.</p>` } }
 
 /* ---------------- questions au bureau ---------------- */
