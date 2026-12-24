@@ -75,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.6.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.6.2",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -275,7 +275,7 @@ async function synchroApercus(dir,E){ if(DEMO||!navigator.onLine||APX.encours.ha
     try{ (await listerDossier(adir)).forEach(e=>deja.add(String(e.name).toLowerCase())) }catch(e){ if(e.status!==409) throw e }
     const manq=E.filter(e=>!deja.has((e.name+".mini.txt").toLowerCase())||!deja.has((e.name+".grand.txt").toLowerCase()));
     for(let i=0;i<manq.length;i+=25){ const L=manq.slice(i,i+25);
-      for(const [k,taille] of [["mini","w480h320"],["grand","w2048h1536"]]){
+      for(const [k,taille] of [["mini","w480h320"],["grand","w1024h768"]]){
         const r=await api("files/get_thumbnail_batch",{entries:L.map(e=>({path:e.path_lower,format:"jpeg",size:taille,mode:"fitone_bestfit"}))},{rpcContenu:true});
         for(let j=0;j<r.entries.length;j++){ const x=r.entries[j]; if(x[".tag"]!=="success") continue; const nom=L[j].name;
           try{ await ecrireFichier(`${adir}/${nom}.${k}.txt`,new Blob(["data:image/jpeg;base64,"+x.thumbnail],{type:"text/plain"}),true) }catch(e){ console.warn(e) } } } } }
