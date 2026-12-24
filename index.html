@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -188,7 +188,12 @@ const fileSuppr=id=>fq("readwrite",s=>s.delete(id));
 let envoiEnCours=false;
 async function envoyerFile(){ if(envoiEnCours||DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true;
   try{ const L=(await fileTout()).sort((a,b)=>a.le.localeCompare(b.le));
-    for(const it of L){ try{ const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); if(it.apercu) await apercusEnFile(it,m); else if(it.blob&&m&&m.name) setTimeout(()=>synchroApercus(String(it.chemin).replace(/\/[^/]*$/,""),[{name:m.name,path_lower:m.path_lower}]),1500) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
+    for(const it of L){ try{
+        /* question avec photos : elle part après ses photos, avec le nom réellement donné par Dropbox (deux « image.jpg » → « image (1).jpg ») */
+        if(it.qid&&!it.qi&&it.qi!==0){ if(L.some(x=>x.qid===it.qid&&x.qi!=null&&x!==it&&!x.envoye)) continue; try{ const q=JSON.parse(it.texte); if(Array.isArray(q.photos)){ q.photos=q.photos.map((p,i)=>LS.get(`qren:${it.qid}:${i}`,p)); q.photo=q.photos[0]||null; it.texte=JSON.stringify(q,null,1) } }catch(_){} }
+        const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); it.envoye=true;
+        if(it.qid&&it.qi!=null&&m&&m.name){ const fin=String(it.chemin).replace(/[^/]*$/,m.name); LS.set(`qren:${it.qid}:${it.qi}`,fin); const Q=S.qs.find(x=>x.id===it.qid); if(Q&&Q.photos){ Q.photos[it.qi]=fin; LS.set("qs",S.qs) } }
+        if(it.qid&&!it.qi&&it.qi!==0) Object.keys(localStorage).filter(k=>k.startsWith(`gmjc:qren:${it.qid}:`)).forEach(k=>localStorage.removeItem(k)); if(it.apercu) await apercusEnFile(it,m); else if(it.blob&&m&&m.name) setTimeout(()=>synchroApercus(String(it.chemin).replace(/\/[^/]*$/,""),[{name:m.name,path_lower:m.path_lower}]),1500) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
   finally{ envoiEnCours=false; majEtat() } }
 /* aperçus d'une photo (petit et grand, JPEG en texte) déposés à côté, dans « _App chantier/_apercus » : la plateforme les lit pour afficher les photos */
 async function apercusEnFile(it,m){ const canon=m&&m.name?String(it.chemin).replace(/[^/]*$/,m.name):it.chemin, rel=String(canon).replace(/^\/GMJ Group/i,""), base=`${APP.base}/_apercus${rel}`;
@@ -405,8 +410,8 @@ function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.pla
     const sd=(S.cfg&&S.cfg.sousDossiers)||{}, dir=c&&dosChantier(c)?`${dosChantier(c)}/${sd.photos||"Photos"}`:`${APP.base}/${S.moi?S.moi.id:"inconnu"}/photos`;
     P.forEach((p,i)=>q.photos.push(`${dir}/${p.f.name||`${id}-${i+1}.jpg`}`));
     q.photo=q.photos[0]||null;
-    if(!DEMO) for(let i=0;i<P.length;i++) await enFile({id:`f:${id}:${i}`,le:q.le,chemin:q.photos[i],blob:P[i].f,ecraser:false,apercu:await apercus(P[i].f)});
-    if(!DEMO) await enFile({id:"q:"+id,le:q.le,chemin:`${APP.base}/${S.moi.id}/questions/${id}.json`,texte:JSON.stringify(q,null,1),ecraser:true});
+    if(!DEMO) for(let i=0;i<P.length;i++) await enFile({id:`f:${id}:${i}`,le:q.le,chemin:q.photos[i],blob:P[i].f,ecraser:false,apercu:await apercus(P[i].f),qid:id,qi:i});
+    if(!DEMO) await enFile({id:"q:"+id,le:q.le+"~q",chemin:`${APP.base}/${S.moi.id}/questions/${id}.json`,texte:JSON.stringify(q,null,1),ecraser:true,qid:id});
     q.vigs=P.map(p=>p.v||"");
     S.qs.push(q); LS.set("qs",S.qs); toast(DEMO?"Démo : question non envoyée":"Question envoyée au bureau"); envoyerFile(); rendre() } }
 
