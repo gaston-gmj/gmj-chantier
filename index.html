@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.2",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.3",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -457,7 +457,16 @@ async function veilleBureau(){ if(document.hidden||DEMO||!DBX.tok||!navigator.on
     if(VEIL.rev===null){ VEIL.rev=r; return } if(r===VEIL.rev) return; VEIL.rev=r;
     await charger(); const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||$("#tw")||$("#dmT");
     if(!saisie&&S.moi) rendre() }catch(e){} }
-setInterval(veilleBureau,15000); setTimeout(veilleBureau,3000);
+/* écoute instantanée (Dropbox « longpoll ») : Dropbox prévient dès que le bureau réécrit le planning de l'ouvrier ; les 15 s restent en secours */
+const dodo=ms=>new Promise(z=>setTimeout(z,ms));
+async function ecouteBureau(){ if(VEIL.lp||DEMO) return; VEIL.lp=true;
+  try{ while(!document.hidden&&navigator.onLine&&DBX.tok&&S.moi){
+      if(!VEIL.cur){ const r=await api("files/list_folder/get_latest_cursor",{path:`${APP.base}/${S.moi.id}`,recursive:false}); VEIL.cur=r.cursor }
+      let j; try{ const r=await fetch("https://notify.dropboxapi.com/2/files/list_folder/longpoll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cursor:VEIL.cur,timeout:90})}); if(!r.ok){ VEIL.cur=null; await dodo(5000); continue } j=await r.json() }catch(e){ await dodo(5000); continue }
+      if(j.changes){ VEIL.cur=null; await veilleBureau() } if(j.backoff) await dodo(j.backoff*1000) } }
+  catch(e){ VEIL.cur=null } finally{ VEIL.lp=false } }
+setInterval(()=>{ veilleBureau(); ecouteBureau() },15000); setTimeout(()=>{ veilleBureau(); ecouteBureau() },3000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ VEIL.cur=null; ecouteBureau() } });
 demarrer();
 </script>
 </body>
