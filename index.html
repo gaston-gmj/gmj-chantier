@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16284A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GMJ Chantier">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>GMJ Chantier</title>
+<style>
+:root{--bleu:#16284A;--acc:#2B6CB0;--fond:#F4F6F9;--bord:#DCE2EA;--txt:#16284A;--mut:#5F6B7A;--ok:#1F6B47;--okf:#DDF1E6;--att:#8A4510;--attf:#FDECD8;--err:#A32D2D;--errf:#FCEBEB}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--txt);background:var(--fond);-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bleu);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .etat{font-size:12px;opacity:.85;white-space:nowrap}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--bord);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font:inherit;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--acc);font-weight:600}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.carte h2{font-size:16px;margin:0 0 6px}
+.mut{color:var(--mut);font-size:14px}.pt{font-size:13px}
+.btn{display:block;width:100%;border:1px solid var(--bord);background:#fff;color:var(--txt);border-radius:12px;padding:13px 12px;font:inherit;font-weight:600;text-align:center;margin:8px 0 0;cursor:pointer;text-decoration:none}
+.btn.pr{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.fin{background:var(--bleu);border-color:var(--bleu);color:#fff}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;margin:0;font-size:14px}
+.btn:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{border:1px solid var(--bord);background:#fff;border-radius:20px;padding:8px 13px;font:inherit;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.lig{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #EEF1F5}
+.lig:first-of-type{border-top:0}
+.pill{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600}
+.p-ok{background:var(--okf);color:var(--ok)}.p-att{background:var(--attf);color:var(--att)}.p-err{background:var(--errf);color:var(--err)}
+select,input,textarea{font:inherit;width:100%;border:1px solid var(--bord);border-radius:10px;padding:11px;background:#fff;color:var(--txt)}
+textarea{min-height:90px}
+label.f{display:block;margin:10px 0 0;font-size:14px;color:var(--mut)}
+label.f>*{margin-top:4px}
+.gantt{position:relative;margin-top:4px}
+.gh{display:grid;font-size:11px;color:var(--mut);text-align:center}
+.gb{position:relative;height:26px;margin:4px 0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/var(--n) - 1px),#EEF1F5 calc(100%/var(--n) - 1px),#EEF1F5 calc(100%/var(--n)))}
+.gb span{position:absolute;top:2px;bottom:2px;background:#DCE9F8;border:1px solid #9DBCE4;border-radius:6px;font-size:11px;padding:2px 5px;overflow:hidden;white-space:nowrap;color:#1E4E86}
+.auj{background:#FFF7E0!important}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grille img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#E9EDF2}
+.big{font-size:30px;font-weight:700;letter-spacing:.5px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:#16284A;color:#fff;padding:12px 14px;border-radius:12px;z-index:9;font-size:15px}
+.demo{background:#FFF3C4;color:#6B4E00;font-size:13px;padding:8px 12px;border-radius:10px;margin:0 0 10px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header><h1 id="titre">GMJ Chantier</h1><span class="etat" id="etat"></span></header>
+<main id="Z"><div class="carte mut">Chargement…</div></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+/* =====================================================================
+   GMJ Chantier — application des ouvriers (téléphone / tablette)
+   Échange avec la plateforme GMJ par Dropbox (espace d'équipe), dossier « /GMJ Group/_App chantier » :
+     config.json                         ← plateforme : machines, types de prestation, sous-dossiers, GPS, ouvriers (id, nom, email)
+     <ouvrier>/planning.json             ← plateforme : chantiers, tâches, feuille de route, jours validés, réponses
+     <ouvrier>/pointages/<date>.json     → application : la journée (tranches par chantier, machines, prestation, GPS au pointage)
+     <ouvrier>/questions/<id>.json       → application : questions au bureau
+   Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
+   Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
+   ===================================================================== */
+const APP={version:"1.2.0",cle:"",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+  base:"/GMJ Group/_App chantier"};
+const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>{ const z=new Date(d); z.setMinutes(z.getMinutes()-z.getTimezoneOffset()); return z.toISOString().slice(0,10) };
+const auj=()=>iso(new Date());
+const hm=d=>{ const z=new Date(d); return String(z.getHours()).padStart(2,"0")+":"+String(z.getMinutes()).padStart(2,"0") };
+const jourFr=s=>new Date(s+"T12:00:00").toLocaleDateString("fr-BE",{weekday:"short",day:"numeric",month:"numeric"});
+const duree=m=>`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,"0")}`;
+const ajJ=(s,n)=>{ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return iso(d) };
+const LS={get:(k,v)=>{ try{ const x=localStorage.getItem("gmjc:"+k); return x==null?v:JSON.parse(x) }catch(e){ return v } },set:(k,v)=>{ try{ localStorage.setItem("gmjc:"+k,JSON.stringify(v)) }catch(e){} }};
+function toast(t,ms=3200){ const e=document.createElement("div"); e.className="toast"; e.textContent=t; document.body.appendChild(e); setTimeout(()=>e.remove(),ms) }
+
+/* ---------------- Dropbox (connexion PKCE, espace d'équipe) ---------------- */
+const DBX={tok:LS.get("tok",null),root:LS.get("root",null),moi:LS.get("moi",null)};
+const enteteSur=o=>JSON.stringify(o).replace(/[\u007f-￿]/g,c=>"\\u"+("000"+c.charCodeAt(0).toString(16)).slice(-4));   /* en-tête HTTP : ASCII seulement */
+const redir=()=>location.origin+location.pathname;
+async function sha256b64(s){ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)); return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"") }
+async function connecter(){ const v=[...crypto.getRandomValues(new Uint8Array(48))].map(b=>"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"[b%66]).join(""); LS.set("pkce",v);
+  location.href=`https://www.dropbox.com/oauth2/authorize?client_id=${encodeURIComponent(APP.cle)}&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge=${await sha256b64(v)}&redirect_uri=${encodeURIComponent(redir())}` }
+async function retourConnexion(){ const p=new URLSearchParams(location.search), code=p.get("code"); if(!code) return false;
+  const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams({code,grant_type:"authorization_code",client_id:APP.cle,redirect_uri:redir(),code_verifier:LS.get("pkce","")})});
+  history.replaceState(null,"",redir()); if(!r.ok) throw new Error("Connexion Dropbox refusée"); const j=await r.json();
+  DBX.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000}; LS.set("tok",DBX.tok); return true }
+async function jeton(){ if(!DBX.tok) throw new Error("non connecté"); if(Date.now()<DBX.tok.exp) return DBX.tok.a;
+  const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:DBX.tok.r,client_id:APP.cle})});
+  if(!r.ok){ if(r.status===400||r.status===401){ DBX.tok=null; LS.set("tok",null) } throw new Error("Connexion Dropbox expirée") }
+  const j=await r.json(); DBX.tok={...DBX.tok,a:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}; LS.set("tok",DBX.tok); return DBX.tok.a }
+async function api(route,arg,{contenu=false,rpcContenu=false,corps=null,brut=false}={}){ const h={Authorization:"Bearer "+await jeton()}; if(DBX.root) h["Dropbox-API-Path-Root"]=enteteSur({".tag":"root",root:DBX.root});
+  let url, body;
+  if(contenu){ url="https://content.dropboxapi.com/2/"+route; h["Dropbox-API-Arg"]=enteteSur(arg||{}); if(corps!=null){ h["Content-Type"]="application/octet-stream"; body=corps } }
+  else { url=(rpcContenu?"https://content.dropboxapi.com/2/":"https://api.dropboxapi.com/2/")+route; if(arg!==undefined){ h["Content-Type"]="application/json"; body=JSON.stringify(arg) } }
+  const r=await fetch(url,{method:"POST",headers:h,body}); if(!r.ok){ const t=await r.text(); const e=new Error(route+" : "+r.status+" "+t.slice(0,200)); e.status=r.status; e.txt=t; throw e }
+  if(brut) return r; const ct=r.headers.get("content-type")||""; return ct.includes("json")?r.json():r }
+async function initCompte(){ const a=await api("users/get_current_account",undefined); DBX.root=a.root_info&&a.root_info.root_namespace_id||null; DBX.moi={email:a.email,nom:a.name&&a.name.display_name}; LS.set("root",DBX.root); LS.set("moi",DBX.moi) }
+async function lireJson(chemin){ try{ const r=await api("files/download",{path:chemin},{contenu:true,brut:true}); return JSON.parse(await r.text()) }catch(e){ if(e.status===409) return null; throw e } }
+const ecrireFichier=(chemin,blob,ecraser)=>api("files/upload",{path:chemin,mode:ecraser?"overwrite":"add",autorename:!ecraser,mute:true},{contenu:true,corps:blob});
+
+/* ---------------- file d'envoi (fonctionne sans réseau) : IndexedDB ---------------- */
+const FILE={db:null};
+function fdb(){ return FILE.db||(FILE.db=new Promise((ok,ko)=>{ const r=indexedDB.open("gmjc",1); r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"id"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error) })) }
+async function fq(mode,fn){ const db=await fdb(); return new Promise((ok,ko)=>{ const t=db.transaction("q",mode), s=t.objectStore("q"), r=fn(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ko(t.error) }) }
+const enFile=(it)=>fq("readwrite",s=>s.put(it));
+const fileTout=()=>fq("readonly",s=>s.getAll());
+const fileSuppr=id=>fq("readwrite",s=>s.delete(id));
+let envoiEnCours=false;
+async function envoyerFile(){ if(envoiEnCours||DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true;
+  try{ const L=(await fileTout()).sort((a,b)=>a.le.localeCompare(b.le));
+    for(const it of L){ try{ await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:"application/json"}),it.ecraser); await fileSuppr(it.id) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
+  finally{ envoiEnCours=false; majEtat() } }
+async function majEtat(){ let n=0; try{ n=(await fileTout()).length }catch(e){} $("#etat").textContent=DEMO?"démonstration":!navigator.onLine?`hors ligne${n?" · "+n+" à envoyer":""}`:n?`${n} à envoyer…`:"✓ à jour" }
+addEventListener("online",envoyerFile); addEventListener("offline",majEtat); setInterval(envoyerFile,60000);
+
+/* ---------------- données ---------------- */
+const S={vue:LS.get("vue","jour"),cfg:LS.get("cfg",null),plan:LS.get("plan",null),moi:null,chantier:null,docs:{},photos:{},qs:LS.get("qs",[])};
+function demoDonnees(){ const a=auj();
+  S.cfg={machines:[{id:"m1",nom:"Camionnette 1"},{id:"m2",nom:"Camion 6x4"},{id:"m3",nom:"Dumper 3 t"},{id:"m4",nom:"Nacelle 12 m"},{id:"m5",nom:"Grue remorque"}],prestations:["Travail","Congé","Maladie","Jour férié","Intempérie","Petit chômage","Formation","Récupération"],gps:true,midi:30};
+  S.moi={id:"o1",nom:"Kevin (démo)"};
+  S.plan={maj:new Date().toISOString(),chantiers:[
+    {uid:"u57",numero:"00057",nom:"Vermeulen",adresse:"Rue du Moulin 12, 4280 Hannut",kmDepot:18,postes:[{id:"p1",code:"02.1",lib:"Terrassement fosse piscine"},{id:"p2",code:"03.2",lib:"Maçonnerie bloc béton 14 local technique"},{id:"p3",code:"03.4",lib:"Coffrage et bétonnage escalier piscine"},{id:"p4",code:"05.1",lib:"Remblai et compactage"}],taches:[{id:"t1",poste:"p2",lib:"Maçonnerie local technique",deb:ajJ(a,-1),fin:ajJ(a,1),h:24,mat:[{des:"Bloc béton creux 14 cm",q:120,u:"pc"},{des:"Mortier prêt à l'emploi 25 kg",q:10,u:"sac"}],mach:["m3"]},{id:"t2",poste:"p3",lib:"Coffrage escalier piscine",deb:ajJ(a,2),fin:ajJ(a,4),h:20,mat:[{des:"Panneau coffrage 3 plis 27 mm",q:6,u:"pc"},{des:"Chevron 63x75 4 m",q:10,u:"pc"}],mach:["m2"]}]},
+    {uid:"u61",numero:"00061",nom:"Dubois",adresse:"Chaussée de Liège 40, 4300 Waremme",kmDepot:9,postes:[{id:"q1",code:"04.1",lib:"Isolation toiture PIR 120 mm"},{id:"q2",code:"04.3",lib:"Pare-vapeur et lattage"}],taches:[{id:"t3",poste:"q1",lib:"Isolation toiture PIR 120",deb:ajJ(a,3),fin:ajJ(a,6),h:30,mat:[{des:"PIR 120 mm 1200x2500",q:42,u:"pc"}],mach:["m4"]}]},
+    {uid:"u64",numero:"00064",nom:"Lambert",adresse:"Rue Haute 3, 4260 Braives",kmDepot:12,postes:[{id:"r1",code:"01.1",lib:"Démolition dalle existante"},{id:"r2",code:"02.1",lib:"Terrassement abords"}],taches:[]}],valides:[],reponses:{}};
+  S.docsDemo={u57:{"Plans":["Plan rez.pdf","Coupe AA.pdf","Façades.pdf"],"Fiches techniques":["Bloc béton 14.pdf","Membrane EPDM.pdf"],"Détails techniques":["Détail acrotère.pdf"]},u61:{"Plans":["Plan toiture.pdf"],"Fiches techniques":["PIR 120.pdf"],"Détails techniques":[]},u64:{"Plans":["Plan implantation.pdf"],"Fiches techniques":[],"Détails techniques":[]}} }
+async function charger(){ if(DEMO){ demoDonnees(); return }
+  try{ const c=await lireJson(APP.base+"/config.json"); if(c){ S.cfg=c; LS.set("cfg",c) } }catch(e){ console.warn(e) }
+  const em=(DBX.moi&&DBX.moi.email||"").toLowerCase(); S.moi=(S.cfg&&S.cfg.ouvriers||[]).find(o=>String(o.email||"").toLowerCase()===em)||null;
+  if(S.moi){ try{ const p=await lireJson(`${APP.base}/${S.moi.id}/planning.json`); if(p){ S.plan=p; LS.set("plan",p) } }catch(e){ console.warn(e) } } }
+
+/* ---------------- pointage du jour ---------------- */
+const jourCle=d=>"jour:"+d;
+function jourDe(d){ const J=LS.get(jourCle(d),{date:d,tranches:[],prestation:"Travail",remarque:""}); J.tranches=(J.tranches||[]).filter(t=>t&&t.debut&&/^\d\d:\d\d$/.test(t.debut)); return J }
+const enMin=h=>{ const [a,b]=String(h||"").split(":").map(Number); return a*60+b };
+const versHM=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const maintenant5=()=>{ const n=new Date(); return versHM(Math.round((n.getHours()*60+n.getMinutes())/5)*5) };
+function minutesBrutes(J){ return J.tranches.reduce((s,t)=>s+Math.max(0,enMin(t.fin)-enMin(t.debut)),0) }
+function valide(d){ return !!(S.plan&&(S.plan.valides||[]).includes(d)) }
+async function positionGPS(){ if(!(S.cfg&&S.cfg.gps)||!navigator.geolocation) return null;
+  return new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})) }
+async function sauverJour(J){ J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
+  if(DEMO) return; await enFile({id:"p:"+J.date,le:J.maj,chemin:`${APP.base}/${S.moi.id}/pointages/${J.date}.json`,texte:JSON.stringify(J,null,1),ecraser:true}); envoyerFile() }
+const planifie=c=>(c.taches||[]).length>0;
+/* liste de chantiers : d'abord ceux où l'ouvrier est planifié, puis tous les autres chantiers en cours */
+const optChantiers=(sel,avecVide)=>{ const Ch=S.plan?S.plan.chantiers:[], o=c=>`<option value="${esc(c.uid)}" ${c.uid===sel?"selected":""}>${esc(c.numero)} ${esc(c.nom)}</option>`, P=Ch.filter(planifie), A=Ch.filter(c=>!planifie(c));
+  return `${P.length?`<optgroup label="Mes chantiers planifiés">${P.map(o).join("")}</optgroup>`:""}${A.length?`<optgroup label="Tous les autres chantiers">${A.map(o).join("")}</optgroup>`:""}${avecVide?`<option value="" ${sel===""?"selected":""}>Autre (pas de chantier)</option>`:""}` };
+const chantierDe=uid=>(S.plan&&S.plan.chantiers||[]).find(c=>c.uid===uid);
+const tachesDuJour=(d,uid)=>(S.plan&&S.plan.chantiers||[]).flatMap(c=>c.taches.filter(t=>t.deb<=d&&t.fin>=d&&(!uid||c.uid===uid)).map(t=>({c,t})));
+const posteDe=(c,id)=>c&&(c.postes||[]).find(p=>p.id===id);
+const nomMach=id=>(((S.cfg&&S.cfg.machines)||[]).find(m=>m.id===id)||{}).nom||id;
+/* plus longue interruption non pointée entre deux tranches (pour signaler une pause de midi déjà non pointée) */
+function trouMax(J){ const T=J.tranches.slice().sort((a,b)=>a.debut.localeCompare(b.debut)); let m=0; for(let i=1;i<T.length;i++) m=Math.max(m,enMin(T[i].debut)-enMin(T[i-1].fin)); return m }
+
+function vueJour(Z){ const d=S.jourVu||auj(), J=jourDe(d), bloque=valide(d), prevus=tachesDuJour(d), midi=(S.cfg&&+S.cfg.midi)||30;
+  const brut=minutesBrutes(J), net=Math.max(0,brut-(brut>0?midi:0)), trou=trouMax(J);
+  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration : rien n'est envoyé.</div>`:""}
+  <div class="carte"><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" data-j="-1" aria-label="Jour précédent">‹</button><h2 style="flex:1;text-align:center;margin:0">${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2><button class="btn sm" data-j="1" aria-label="Jour suivant" ${d>=auj()?"disabled":""}>›</button></div>
+    ${bloque?`<p class="pt" style="margin:8px 0 0"><span class="pill p-ok">Validé par le bureau</span> Cette journée ne peut plus être modifiée.</p>`:""}</div>
+  ${prevus.length?`<div class="carte"><h2>Prévu</h2>${prevus.map(({c,t})=>`<div class="lig"><div><b>${esc(c.numero)} ${esc(c.nom)}</b><div class="mut">${esc(t.lib)}</div></div><span class="mut pt">${esc(jourFr(t.deb))} → ${esc(jourFr(t.fin))}</span></div>`).join("")}</div>`:""}
+  <div class="carte"><h2>Ma journée</h2>
+    <label class="f">Type de journée<select id="prest" ${bloque?"disabled":""}>${((S.cfg&&S.cfg.prestations)||["Travail"]).map(p=>`<option ${J.prestation===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+    ${J.prestation==="Travail"?`
+    ${J.tranches.length?J.tranches.map((t,i)=>{ const c=chantierDe(t.chantier), p=posteDe(c,t.poste); return `<div class="lig"><div style="min-width:0"><b>${esc(t.debut)} – ${esc(t.fin)}</b> <span class="mut">(${duree(enMin(t.fin)-enMin(t.debut))})</span><div class="pt"><b>${esc(c?c.numero+" "+c.nom:t.numero||"")}</b></div><div class="mut pt">${p?esc((p.code?p.code+" ":"")+p.lib):esc(t.posteLib||"poste non précisé")}</div>${(t.machines||[]).length?`<div class="mut pt">🚜 ${t.machines.map(id=>esc(nomMach(id))).join(", ")}</div>`:""}</div>${bloque?"":`<button class="btn sm" data-tr="${i}">Modifier</button>`}</div>` }).join(""):`<p class="mut">Aucune tranche pointée.</p>`}
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><span class="mut">Total ${duree(brut)}<br>− ${midi} min de midi</span><span class="big">${duree(net)}</span></div>
+    ${trou>=midi?`<p class="pt" style="margin:6px 0 0"><span class="pill p-att">À vérifier</span> Il y a une interruption de ${duree(trou)} entre deux tranches : les ${midi} min de midi sont déjà déduites automatiquement, ne laissez pas de trou pour le dîner.</p>`:""}
+    ${bloque?"":`<button class="btn pr" id="add">＋ Ajouter une tranche</button>`}`:`<p class="mut">Journée non travaillée : aucune heure à pointer.</p>`}
+  </div>
+  <div class="carte"><h2>Remarque</h2><textarea id="rem" placeholder="Retard de livraison, problème sur chantier…" ${bloque?"disabled":""}>${esc(J.remarque||"")}</textarea></div>`;
+  $$("[data-j]",Z).forEach(b=>b.onclick=()=>{ S.jourVu=ajJ(d,+b.dataset.j); if(S.jourVu>auj()) S.jourVu=auj(); rendre() });
+  if(bloque) return;
+  const ps=$("#prest",Z); ps.onchange=async()=>{ if(ps.value!=="Travail"&&J.tranches.length&&!confirm(`Passer la journée en « ${ps.value} » ? Les tranches pointées seront retirées.`)){ ps.value=J.prestation; return } J.prestation=ps.value; if(J.prestation!=="Travail"&&J.tranches.length){ (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:`journée passée en « ${J.prestation} », ${J.tranches.length} tranche(s) retirée(s)`,avant:J.tranches}); J.tranches=[] } await sauverJour(J); rendre() };
+  const ad=$("#add",Z); if(ad) ad.onclick=()=>formTranche(J,-1);
+  $$("[data-tr]",Z).forEach(b=>b.onclick=()=>formTranche(J,+b.dataset.tr));
+  const rm=$("#rem",Z); rm.onchange=async()=>{ J.remarque=rm.value.trim(); await sauverJour(J); toast("Remarque enregistrée") } }
+
+/* ajouter ou modifier une tranche : heures, chantier, poste du dossier, machines */
+function formTranche(J,i){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.plan.chantiers:[], prevus=tachesDuJour(d);
+  const der=J.tranches.slice().sort((a,b)=>a.fin.localeCompare(b.fin)).pop();
+  const t=neuf?{chantier:(der&&der.chantier)||(prevus[0]&&prevus[0].c.uid)||(Ch[0]&&Ch[0].uid)||"",poste:(der&&der.poste)||(prevus[0]&&prevus[0].t.poste)||"",debut:der?der.fin:"07:30",fin:d===auj()?maintenant5():(der?versHM(Math.min(enMin(der.fin)+120,23*60)):"16:00"),machines:[]}:{...J.tranches[i],machines:[...(J.tranches[i].machines||[])]};
+  if(neuf&&enMin(t.fin)<=enMin(t.debut)) t.fin=versHM(Math.min(enMin(t.debut)+60,23*60+55));
+  const optPostes=uid=>{ const c=chantierDe(uid); if(!c) return `<option value="">—</option>`; const P=c.postes||[], prev=new Set(prevus.filter(x=>x.c.uid===uid).map(x=>x.t.poste).filter(Boolean));
+    const o=p=>`<option value="${esc(p.id)}" ${p.id===t.poste?"selected":""}>${esc((p.code?p.code+" ":"")+p.lib)}</option>`;
+    return `<option value="" ${t.poste?"":"selected"}>— Choisir le poste —</option>${prev.size?`<optgroup label="Prévu aujourd'hui">${P.filter(p=>prev.has(p.id)).map(o).join("")}</optgroup><optgroup label="Tous les postes">${P.filter(p=>!prev.has(p.id)).map(o).join("")}</optgroup>`:P.map(o).join("")}<option value="autre" ${t.poste==="autre"?"selected":""}>Autre travail (hors poste du devis)</option>` };
+  Z.innerHTML=`<div class="carte"><h2>${neuf?"Ajouter une tranche":"Modifier la tranche"}</h2><p class="mut pt" style="margin:0">${esc(jourFr(d))}</p>
+    <div style="display:flex;gap:10px"><label class="f" style="flex:1">De<input type="time" id="td" value="${esc(t.debut)}" step="300"></label><label class="f" style="flex:1">À<input type="time" id="tf" value="${esc(t.fin)}" step="300"></label></div>
+    ${d===auj()?`<button class="btn sm" id="now" style="margin-top:8px">Fin = maintenant</button>`:""}
+    <label class="f">Chantier<select id="tc">${optChantiers(t.chantier)}</select></label>
+    <label class="f">Poste du dossier<select id="tp">${optPostes(t.chantier)}</select></label>
+    <div id="tpa" style="${t.poste==="autre"?"":"display:none"}"><label class="f">Quel travail ?<input id="tpl" value="${esc(t.posteLib||"")}" placeholder="rangement dépôt, réception livraison…"></label></div>
+    <label class="f" style="margin-bottom:0">Machines utilisées pendant cette tranche</label><div class="chips">${((S.cfg&&S.cfg.machines)||[]).map(m=>`<button type="button" class="chip" data-m="${esc(m.id)}" aria-pressed="${t.machines.includes(m.id)}">${esc(m.nom)}</button>`).join("")||`<span class="mut">Aucune machine dans les paramètres.</span>`}</div>
+    ${neuf?"":`<label class="f">Pourquoi cette modification ?<input id="tw" placeholder="erreur d'heure, mauvais poste…"></label>`}
+    <p class="pill p-err" id="terr" style="display:none;margin-top:10px"></p>
+    <button class="btn pr" id="tok">Enregistrer</button>${neuf?"":`<button class="btn" id="tsup">Supprimer cette tranche</button>`}<button class="btn" id="tann">Annuler</button></div>`;
+  const tc=$("#tc"), tp=$("#tp"), err=m=>{ const e=$("#terr"); e.textContent=m; e.style.display=m?"inline-block":"none" };
+  tc.onchange=()=>{ t.chantier=tc.value; t.poste=""; tp.innerHTML=optPostes(t.chantier); $("#tpa").style.display="none" };
+  tp.onchange=()=>{ $("#tpa").style.display=tp.value==="autre"?"":"none" };
+  const nw=$("#now"); if(nw) nw.onclick=()=>{ $("#tf").value=maintenant5() };
+  $$("[data-m]",Z).forEach(b=>b.onclick=()=>{ const id=b.dataset.m, k=t.machines.indexOf(id); if(k>=0) t.machines.splice(k,1); else t.machines.push(id); b.setAttribute("aria-pressed",k<0) });
+  $("#tann").onclick=rendre;
+  const su=$("#tsup"); if(su) su.onclick=async()=>{ if(!confirm("Supprimer cette tranche ?")) return; const av=J.tranches.splice(i,1)[0]; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche supprimée",avant:av,pourquoi:$("#tw").value.trim()}); await sauverJour(J); toast("Tranche supprimée"); rendre() };
+  $("#tok").onclick=async()=>{ const a=$("#td").value, b=$("#tf").value, c=chantierDe(tc.value);
+    if(!a||!b) return err("Indiquez l'heure de début et de fin"); if(enMin(b)<=enMin(a)) return err("La fin doit être après le début");
+    if(d===auj()&&enMin(b)>enMin(maintenant5())+10) return err("La fin ne peut pas être dans le futur");
+    if(!c) return err("Choisissez le chantier"); if(!tp.value) return err("Choisissez le poste sur lequel vous avez travaillé");
+    if(tp.value==="autre"&&!$("#tpl").value.trim()) return err("Décrivez le travail");
+    const chev=J.tranches.find((x,k)=>k!==i&&enMin(a)<enMin(x.fin)&&enMin(b)>enMin(x.debut)); if(chev) return err(`Chevauche la tranche ${chev.debut} – ${chev.fin}`);
+    const p=posteDe(c,tp.value), btn=$("#tok"); btn.disabled=true;
+    const nv={id:t.id||("t"+Date.now().toString(36)),debut:a,fin:b,chantier:c.uid,numero:c.numero,poste:tp.value,posteCode:p?p.code||"":"",posteLib:p?p.lib:(tp.value==="autre"?$("#tpl").value.trim():""),machines:t.machines,saisieLe:t.saisieLe||new Date().toISOString(),gps:t.gps||await positionGPS()};
+    if(neuf) J.tranches.push(nv); else { const av=J.tranches[i]; J.tranches[i]={...nv,modifieLe:new Date().toISOString()}; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche modifiée",avant:av,apres:J.tranches[i],pourquoi:$("#tw").value.trim()}) }
+    await sauverJour(J); toast(neuf?`Tranche ${a} – ${b} enregistrée`:"Tranche modifiée"); rendre() } }
+
+
+/* ---------------- planning (Gantt simplifié de l'ouvrier) ---------------- */
+function vuePlanning(Z){ const d0=ajJ(auj(),-((new Date().getDay()+6)%7)), N=14, jours=[...Array(N)].map((_,i)=>ajJ(d0,i)), Ch=(S.plan?S.plan.chantiers:[]).filter(planifie);
+  const barre=t=>{ const a=Math.max(0,jours.indexOf(t.deb<d0?d0:t.deb)), fin=t.fin>jours[N-1]?jours[N-1]:t.fin, b=jours.indexOf(fin); if(t.fin<d0||t.deb>jours[N-1]||b<0) return ""; return `<span style="left:${a/N*100}%;width:${(b-a+1)/N*100}%">${esc(t.lib)}</span>` };
+  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}<div class="carte"><h2>Mes deux semaines</h2>
+    <div class="gh" style="grid-template-columns:repeat(${N},1fr)">${jours.map(j=>`<span class="${j===auj()?"auj":""}">${new Date(j+"T12:00").toLocaleDateString("fr-BE",{weekday:"narrow"})}<br>${+j.slice(8)}</span>`).join("")}</div>
+    ${Ch.map(c=>`<div style="margin-top:10px"><b>${esc(c.numero)} ${esc(c.nom)}</b>${c.taches.map(t=>`<div class="gb" style="--n:${N}">${barre(t)}</div>`).join("")}</div>`).join("")||`<p class="mut">Aucun chantier planifié pour vous.</p>`}</div>
+    ${Ch.flatMap(c=>c.taches.filter(t=>t.fin>=auj()).map(t=>({c,t}))).sort((a,b)=>a.t.deb.localeCompare(b.t.deb)).map(({c,t})=>`<div class="carte"><b>${esc(t.lib)}</b><div class="mut">${esc(c.numero)} ${esc(c.nom)} · ${esc(jourFr(t.deb))} → ${esc(jourFr(t.fin))}</div><div class="pt" style="margin-top:4px">Temps prévu : <b>${t.h?duree(t.h*60):"—"}</b>${t.nb?` à ${t.nb} ouvriers`:""}</div></div>`).join("")}` }
+
+/* ---------------- feuille de route (matériaux et machines à prévoir par jour) ---------------- */
+function vueRoute(Z){ const J=[0,1,2,3].map(i=>ajJ(auj(),i)), M=id=>((S.cfg&&S.cfg.machines)||[]).find(m=>m.id===id);
+  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}${J.map(d=>{ const L=tachesDuJour(d); return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(({c,t})=>`<div class="lig" style="display:block"><b>${esc(c.numero)} ${esc(c.nom)}</b> · ${esc(t.lib)}<div class="mut pt">${esc(c.adresse||"")}${c.adresse?` · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a>`:""}</div>
+      ${(t.mat||[]).length?`<div class="pt" style="margin-top:4px"><b>Matériaux</b>${t.mat.map(m=>`<div>• ${esc(m.q!=null?m.q+" "+(m.u||""):"")} ${esc(m.des)}</div>`).join("")}</div>`:""}
+      ${(t.mach||[]).length?`<div class="pt" style="margin-top:4px"><b>Machines</b>${t.mach.map(id=>`<div>• ${esc((M(id)||{}).nom||id)}</div>`).join("")}</div>`:""}
+      ${t.note?`<div class="pt" style="margin-top:4px"><b>Consignes</b><div>${esc(t.note)}</div></div>`:""}</div>`).join(""):`<p class="mut">Rien de prévu.</p>`}</div>` }).join("")}` }
+
+/* ---------------- chantier : documents et photos ---------------- */
+async function listerDossier(p){ let r=await api("files/list_folder",{path:p,limit:500}), E=r.entries; while(r.has_more){ r=await api("files/list_folder/continue",{cursor:r.cursor}); E=E.concat(r.entries) } return E }
+function vueChantier(Z){ const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(planifie); if(!S.chOng) S.chOng=P.length?"plan":"tous"; const Ch=S.chOng==="plan"?P:Tous;
+  if(!Ch.some(x=>x.uid===S.chantier)) S.chantier=Ch.length?(tachesDuJour(auj()).find(x=>Ch.includes(x.c))||{c:Ch[0]}).c.uid:null; const c=chantierDe(S.chantier), sd=(S.cfg&&S.cfg.sousDossiers)||{};
+  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}<div class="chips" style="margin:0 0 10px"><button class="chip" data-ong="plan" aria-pressed="${S.chOng==="plan"}">Mes chantiers planifiés (${P.length})</button><button class="chip" data-ong="tous" aria-pressed="${S.chOng==="tous"}">Tous les chantiers (${Tous.length})</button></div>
+  <div class="carte"><label class="f" style="margin:0">Chantier<select id="cs">${Ch.map(x=>`<option value="${esc(x.uid)}" ${x.uid===S.chantier?"selected":""}>${esc(x.numero)} ${esc(x.nom)}</option>`).join("")||`<option>Aucun chantier</option>`}</select></label>${c&&!planifie(c)?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">Pas planifié pour vous</span></p>`:""}${c&&c.adresse?`<p class="mut pt" style="margin:8px 0 0">${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></p>`:""}</div>
+  <div id="docs"><div class="carte mut">Chargement des documents…</div></div>
+  <div class="carte"><h2>Photos du chantier</h2><label class="btn pr" style="cursor:pointer">📷 Prendre ou ajouter des photos<input type="file" accept="image/*" capture="environment" multiple id="ph" hidden></label><div class="grille" id="gr" style="margin-top:10px"></div></div>`;
+  $("#cs").onchange=e=>{ S.chantier=e.target.value; rendre() };
+  $$("[data-ong]",Z).forEach(b=>b.onclick=()=>{ S.chOng=b.dataset.ong; rendre() });
+  if(!c){ $("#docs").innerHTML=`<div class="carte mut">Aucun chantier.</div>`; return }
+  docsChantier(c,sd); photosChantier(c,sd);
+  $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${c.dossier}/${sd.photos||"Photos chantier"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false}) }
+    toast(DEMO?"Démo : les photos ne sont pas envoyées":`${F.length} photo(s) en cours d'envoi`); if(!DEMO) envoyerFile().then(()=>photosChantier(c,sd,true)) } }
+async function docsChantier(c,sd){ const Z=$("#docs"); const R=[["Plans",sd.plans||"Plans"],["Fiches techniques",sd.fiches||"Fiches techniques"],["Détails techniques",sd.details||"Détails techniques"]];
+  if(DEMO){ const D=S.docsDemo[c.uid]||{}; Z.innerHTML=R.map(([t])=>`<div class="carte"><h2>${t}</h2>${(D[t]||[]).map(n=>`<div class="lig"><span>📄 ${esc(n)}</span><span class="mut">ouvrir</span></div>`).join("")||`<p class="mut">Aucun document.</p>`}</div>`).join(""); return }
+  if(!navigator.onLine){ Z.innerHTML=`<div class="carte mut">Les documents s'affichent quand le téléphone a du réseau.</div>`; return }
+  const parts=await Promise.all(R.map(async([t,dos])=>{ try{ const E=(await listerDossier(`${c.dossier}/${dos}`)).filter(e=>e[".tag"]==="file").sort((a,b)=>a.name.localeCompare(b.name,"fr")); return [t,E] }catch(e){ return [t,null] } }));
+  Z.innerHTML=parts.map(([t,E])=>`<div class="carte"><h2>${t}</h2>${E===null?`<p class="mut">Dossier introuvable.</p>`:E.length?E.map(e=>`<div class="lig"><span>📄 ${esc(e.name)}</span><a href="#" data-ouv="${esc(e.path_lower)}">ouvrir</a></div>`).join(""):`<p class="mut">Aucun document.</p>`}</div>`).join("");
+  $$("[data-ouv]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouv}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
+async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(DEMO){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Les photos du chantier s'affichent ici.</p>`; return }
+  if(!navigator.onLine){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Hors ligne.</p>`; return }
+  try{ const E=(await listerDossier(`${c.dossier}/${sd.photos||"Photos chantier"}`)).filter(e=>e[".tag"]==="file"&&/\.(jpe?g|png|heic|webp)$/i.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified))).slice(0,24);
+    if(!E.length){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Pas encore de photo.</p>`; return }
+    const r=await api("files/get_thumbnail_batch",{entries:E.map(e=>({path:e.path_lower,format:"jpeg",size:"w256h256"}))},{rpcContenu:true});
+    G.innerHTML=r.entries.map((x,i)=>x[".tag"]==="success"?`<img alt="${esc(E[i].name)}" src="data:image/jpeg;base64,${x.thumbnail}" data-ouv="${esc(E[i].path_lower)}">`:"").join("");
+    $$("img[data-ouv]",G).forEach(im=>im.onclick=async()=>{ const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:im.dataset.ouv}); if(w) w.location=r.link }catch(e){ if(w) w.close() } }) }
+  catch(e){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Dossier photos introuvable.</p>` } }
+
+/* ---------------- questions au bureau ---------------- */
+function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.plan.reponses)||{};
+  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration : la question n'est pas envoyée.</div>`:""}<div class="carte"><h2>Poser une question au bureau</h2>
+    <label class="f">Chantier<select id="qc">${optChantiers(S.chantier||"",true)}</select></label>
+    <label class="f">Question<textarea id="qt" placeholder="Votre question…"></textarea></label>
+    <label class="btn" style="cursor:pointer">📷 Joindre une photo<input type="file" accept="image/*" capture="environment" id="qp" hidden></label><p class="mut pt" id="qpn" style="margin:4px 0 0"></p>
+    <button class="btn pr" id="qe">Envoyer la question</button></div>
+  ${S.qs.length?`<div class="carte"><h2>Mes questions</h2>${S.qs.slice().reverse().map(q=>{ const r=Rp[q.id]; return `<div class="lig" style="display:block"><div class="mut pt">${esc(jourFr(q.le.slice(0,10)))} · ${esc((chantierDe(q.chantier)||{}).numero||"")}</div><div>${esc(q.texte)}</div>${r?`<div style="margin-top:6px;background:var(--okf);border-radius:10px;padding:8px 10px"><b>Réponse${r.par?" de "+esc(r.par):""}</b><div>${esc(r.texte)}</div></div>`:`<span class="pill p-att">en attente de réponse</span>`}</div>` }).join("")}</div>`:""}`;
+  let photo=null; $("#qp").onchange=e=>{ photo=e.target.files[0]||null; $("#qpn").textContent=photo?"Photo jointe : "+photo.name:"" };
+  $("#qe").onclick=async()=>{ const t=$("#qt").value.trim(); if(!t){ toast("Écrivez votre question"); return } const id="q"+Date.now().toString(36), c=chantierDe($("#qc").value);
+    const q={id,ouvrier:S.moi&&S.moi.id,chantier:c?c.uid:"",numero:c?c.numero:"",texte:t,le:new Date().toISOString(),photo:null};
+    if(photo&&c&&!DEMO){ const sd=(S.cfg&&S.cfg.sousDossiers)||{}; q.photo=`${c.dossier}/${sd.photos||"Photos chantier"}/${photo.name||id+".jpg"}`; await enFile({id:"f:"+id,le:q.le,chemin:q.photo,blob:photo,ecraser:false}) }
+    if(!DEMO) await enFile({id:"q:"+id,le:q.le,chemin:`${APP.base}/${S.moi.id}/questions/${id}.json`,texte:JSON.stringify(q,null,1),ecraser:true});
+    S.qs.push(q); LS.set("qs",S.qs); toast(DEMO?"Démo : question non envoyée":"Question envoyée au bureau"); envoyerFile(); rendre() } }
+
+/* ---------------- navigation ---------------- */
+const ICO={jour:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',plan:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>',route:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',chantier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',q:'<path d="M8 9h8M8 13h6"/><path d="M4 5h16v11H9l-5 4z"/>'};
+const VUES=[["jour","Pointage",vueJour],["plan","Planning",vuePlanning],["route","Feuille de route",vueRoute],["chantier","Chantier",vueChantier],["q","Questions",vueQuestions]];
+function rendre(){ const v=VUES.find(x=>x[0]===S.vue)||VUES[0]; LS.set("vue",v[0]); $("#titre").textContent=S.moi?`${v[1]} · ${S.moi.nom}`:"GMJ Chantier";
+  $("#nav").innerHTML=VUES.map(([k,l])=>`<button data-v="${k}" ${k===v[0]?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${l}</button>`).join("");
+  $$("[data-v]").forEach(b=>b.onclick=()=>{ S.vue=b.dataset.v; rendre(); scrollTo(0,0) });
+  try{ v[2]($("#Z")) }catch(e){ console.error(e); $("#Z").innerHTML=`<div class="carte"><b>Erreur d'affichage</b><p class="mut">${esc(e.message)}</p></div>` } majEtat() }
+function ecranConnexion(msg){ $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
+  <p class="mut pt" style="margin-top:12px">Ajoutez ensuite l'application sur l'écran d'accueil : iPhone : bouton Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil ».</p></div>`; $("#cx").onclick=connecter }
+async function demarrer(){ if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  try{ if(!DEMO){ await retourConnexion(); if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await charger() } else { const em=(DBX.moi&&DBX.moi.email||"").toLowerCase(); S.moi=(S.cfg&&S.cfg.ouvriers||[]).find(o=>String(o.email||"").toLowerCase()===em)||null }
+      if(!S.moi){ $("#Z").innerHTML=`<div class="carte"><h2>Compte non reconnu</h2><p>Le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b> n'est pas encore inscrit comme ouvrier dans la plateforme.</p><p class="mut">Demandez au bureau de l'ajouter (Paramètres › Ouvriers), puis rouvrez l'application.</p><button class="btn" id="dx">Se déconnecter</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() }; return } }
+    else await charger();
+    rendre(); envoyerFile() }
+  catch(e){ console.error(e); if(!DBX.tok) return ecranConnexion(e.message); if(S.plan&&S.moi) return rendre(); $("#Z").innerHTML=`<div class="carte"><b>Problème de connexion</b><p class="mut">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>` } }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!DEMO&&DBX.tok&&navigator.onLine) charger().then(()=>{ if(S.moi) rendre() }).catch(()=>{}) });
+demarrer();
+</script>
+</body>
+</html>
