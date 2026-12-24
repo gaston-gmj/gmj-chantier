@@ -75,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.6.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.6.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -291,6 +291,8 @@ async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(D
   catch(e){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Dossier photos introuvable.</p>` } }
 
 /* ---------------- questions au bureau ---------------- */
+/* une photo supprimée par le bureau (plateforme ou Dropbox) disparaît aussi ici ; l'application ne supprime jamais de photo */
+function photosRestantes(q){ const V=q.vigs||[], K=S.plan&&S.plan.questionsPhotos&&S.plan.questionsPhotos[q.id]; if(!K) return V; const k=new Set(K.map(x=>String(x).toLowerCase())); return V.filter((v,i)=>!q.photos||!q.photos[i]||k.has(String(q.photos[i]).toLowerCase())) }
 /* aperçus pour la plateforme : 320 px et 1280 px (côté le plus long) */
 async function apercus(f){ try{ const u=URL.createObjectURL(f); const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=u });
   const fait=(px,q)=>{ const k=Math.min(1,px/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",q) };
@@ -306,7 +308,7 @@ function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.pla
     <div class="duo"><label class="btn" style="cursor:pointer">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" id="qp" hidden></label><label class="btn" style="cursor:pointer">🖼 Depuis la galerie<input type="file" accept="image/*" multiple id="qp2" hidden></label></div>
     <div class="vigs" id="qpv"></div>
     <button class="btn pr" id="qe">Envoyer la question</button></div>
-  ${S.qs.length?`<div class="carte"><h2>Mes questions</h2>${S.qs.slice().reverse().map(q=>{ const r=Rp[q.id]; return `<div class="lig" style="display:block"><div class="mut pt">${esc(jourFr(q.le.slice(0,10)))} · ${esc((chantierDe(q.chantier)||{}).numero||"")}</div><div>${esc(q.texte)}</div>${(q.vigs||[]).length?`<div class="vigs">${q.vigs.map(v=>`<div class="vig">${v?`<img alt="" src="${v}">`:`<span class="n">photo</span>`}</div>`).join("")}</div>`:(q.photos||[]).length?`<div class="mut pt">📷 ${q.photos.length} photo(s) jointe(s)</div>`:""}${r?`<div style="margin-top:6px;background:var(--okf);border-radius:10px;padding:8px 10px"><b>Réponse${r.par?" de "+esc(r.par):""}</b><div>${esc(r.texte)}</div></div>`:`<span class="pill p-att">en attente de réponse</span>`}</div>` }).join("")}</div>`:""}`;
+  ${S.qs.length?`<div class="carte"><h2>Mes questions</h2>${S.qs.slice().reverse().map(q=>{ const r=Rp[q.id]; return `<div class="lig" style="display:block"><div class="mut pt">${esc(jourFr(q.le.slice(0,10)))} · ${esc((chantierDe(q.chantier)||{}).numero||"")}</div><div>${esc(q.texte)}</div>${(q.vigs||[]).length&&photosRestantes(q).length?`<div class="vigs">${photosRestantes(q).map(v=>`<div class="vig">${v?`<img alt="" src="${v}">`:`<span class="n">photo</span>`}</div>`).join("")}</div>`:(q.photos||[]).length?`<div class="mut pt">📷 ${q.photos.length} photo(s) jointe(s)</div>`:""}${r?`<div style="margin-top:6px;background:var(--okf);border-radius:10px;padding:8px 10px"><b>Réponse${r.par?" de "+esc(r.par):""}</b><div>${esc(r.texte)}</div></div>`:`<span class="pill p-att">en attente de réponse</span>`}</div>` }).join("")}</div>`:""}`;
   /* photos jointes : plusieurs, depuis l'appareil ou la galerie, avec miniatures et croix pour retirer */
   const P=[]; const majV=()=>{ $("#qpv").innerHTML=P.map((p,i)=>`<div class="vig">${p.v?`<img alt="" src="${p.v}">`:`<span class="n">${esc(p.f.name||"photo")}</span>`}<button type="button" class="x" data-rx="${i}" aria-label="Retirer">×</button></div>`).join("");
     $$("[data-rx]",$("#qpv")).forEach(b=>b.onclick=()=>{ P.splice(+b.dataset.rx,1); majV() }) };
