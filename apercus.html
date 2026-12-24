@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GMJ · Aperçus des documents</title>
+<link rel="icon" href="icon-192.png">
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#F4F6F9;color:#16284A;font-size:14px}
+header{background:#16284A;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header b{font-size:16px}
+main{max-width:860px;margin:16px auto;padding:0 12px}
+.carte{background:#fff;border:1px solid #DDE3EA;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.btn{border:1px solid #16284A;background:#16284A;color:#fff;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+.btn.l{background:#fff;color:#16284A}
+.mut{color:#667085}.ok{color:#2E8F62}.err{color:#B42318}
+table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{border-bottom:1px solid #EEF1F5;padding:5px 6px;text-align:left}th{background:#F6F8FB}
+.big{font-size:18px;font-weight:600}
+</style></head><body>
+<header><img src="icon-192.png" alt="" width="28" height="28"><b>GMJ Group · Aperçus des documents</b></header>
+<main id="Z"><div class="carte">Chargement…</div></main>
+<script>
+"use strict";
+/* Page de préparation des aperçus pour la plateforme GMJ.
+   La plateforme ne peut pas télécharger un fichier Dropbox (sécurité de la page claude.ai) : cette page le fait à sa place,
+   transforme chaque document en images (une par page) ou en tableau, et les enregistre en texte dans
+   « _App chantier/_apercus/documents/<clé>/ », que la plateforme sait lire. Les fichiers d'origine ne sont jamais modifiés ni renommés.
+   Deux usages : ?k=<clé>&p=<chemin> → prépare ce fichier puis se ferme ; sans paramètre → veille (demandes + dossiers en cours). */
+const CLE="b2c4vg1bpjtfl7n", NS="1769833425", RACINE="/GMJ Group";
+const DOCS=`ns:${NS}/_App chantier/_apercus/documents`;
+const MAXO=40*1048576, MAXPAGES=60, LONG=1800, MINI=480;
+const LS={get:(k,v)=>{ try{ const x=localStorage.getItem("gmjc:"+k); return x==null?v:JSON.parse(x) }catch(e){ return v } },set:(k,v)=>{ try{ localStorage.setItem("gmjc:"+k,JSON.stringify(v)) }catch(e){} }};
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const Q=new URLSearchParams(location.search), UNE={k:Q.get("k")||"",p:Q.get("p")||""};
+const DBX={tok:LS.get("tok",null),root:LS.get("root",null)};
+const enteteSur=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>"\\u"+("000"+c.charCodeAt(0).toString(16)).slice(-4));
+const APPURL=location.origin+location.pathname.replace(/[^/]*$/,"");
+async function sha256b64(s){ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)); return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"") }
+/* connexion : même compte que l'application GMJ Chantier (même adresse de retour, déjà autorisée dans Dropbox) */
+async function connecter(){ try{ sessionStorage.setItem("gmjc_retour",location.href) }catch(e){} const v=[...crypto.getRandomValues(new Uint8Array(48))].map(b=>"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"[b%66]).join(""); LS.set("pkce",v);
+  location.href=`https://www.dropbox.com/oauth2/authorize?client_id=${CLE}&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge=${await sha256b64(v)}&redirect_uri=${encodeURIComponent(APPURL)}` }
+async function jeton(){ if(!DBX.tok) throw new Error("non connecté"); if(Date.now()<DBX.tok.exp) return DBX.tok.a;
+  const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:DBX.tok.r,client_id:CLE})});
+  if(!r.ok){ if(r.status===400||r.status===401){ DBX.tok=null; LS.set("tok",null) } throw new Error("Connexion Dropbox expirée") }
+  const j=await r.json(); DBX.tok={...DBX.tok,a:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}; LS.set("tok",DBX.tok); return DBX.tok.a }
+async function api(route,arg,{contenu=false,corps=null,brut=false}={}){ const h={Authorization:"Bearer "+await jeton()}; if(DBX.root) h["Dropbox-API-Path-Root"]=enteteSur({".tag":"root",root:DBX.root});
+  let url, body; if(contenu){ url="https://content.dropboxapi.com/2/"+route; h["Dropbox-API-Arg"]=enteteSur(arg||{}); if(corps!=null){ h["Content-Type"]="application/octet-stream"; body=corps } }
+  else { url="https://api.dropboxapi.com/2/"+route; if(arg!==undefined){ h["Content-Type"]="application/json"; body=JSON.stringify(arg) } }
+  const r=await fetch(url,{method:"POST",headers:h,body}); if(!r.ok){ const t=await r.text(); const e=new Error(route+" : "+r.status+" "+t.slice(0,200)); e.status=r.status; e.txt=t; throw e }
+  return brut?r:(contenu&&corps==null?r:r.json()) }
+async function initCompte(){ const a=await api("users/get_current_account",undefined); DBX.root=a.root_info&&a.root_info.root_namespace_id||null; LS.set("root",DBX.root); LS.set("moi",{email:a.email,nom:a.name&&a.name.display_name}) }
+/* chemin plateforme (« /GMJ Group/… » ou « ns:…//… ») → chemin d'API dans l'espace GMJ Group */
+const apiChemin=p=>{ p=String(p||"").normalize("NFC"); if(p.startsWith("ns:"+NS+"//")) return "ns:"+NS+"/"+p.slice(("ns:"+NS+"//").length); if(p.toLowerCase().startsWith(RACINE.toLowerCase()+"/")) return "ns:"+NS+p.slice(RACINE.length); return p };
+const canon=p=>{ p=String(p||"").normalize("NFC"); if(p.startsWith("ns:"+NS+"//")) return RACINE+"/"+p.slice(("ns:"+NS+"//").length); return p };
+async function cle(p){ const h=await crypto.subtle.digest("SHA-1",new TextEncoder().encode(canon(p).toLowerCase())); return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,24) }
+const lireTexte=async chemin=>{ try{ const r=await api("files/download",{path:chemin},{contenu:true,brut:true}); return await r.text() }catch(e){ if(e.status===409) return null; throw e } };
+const ecrire=(chemin,texte)=>api("files/upload",{path:chemin,mode:"overwrite",mute:true},{contenu:true,corps:new Blob([texte],{type:"text/plain"})});
+const supprimer=chemin=>api("files/delete_v2",{path:chemin}).catch(()=>{});
+const charge=(()=>{ const L={}; return u=>L[u]||(L[u]=new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=u; s.onload=ok; s.onerror=()=>ko(new Error("bibliothèque "+u)); document.head.appendChild(s) })) })();
+async function pdfjs(){ if(!window.pdfjsLib){ await charge("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" } return pdfjsLib }
+const ext=n=>(/\.([a-z0-9]+)$/i.exec(String(n||""))||[,""])[1].toLowerCase();
+const TYPE=n=>{ const x=ext(n); return x==="pdf"?"pdf":["jpg","jpeg","png","gif","webp","bmp","tif","tiff"].includes(x)?"img":["heic","heif"].includes(x)?"heic":["xlsx","xlsm","xls","xlsb","xlt","xltx","xltm","ods","csv"].includes(x)?"xls":["doc","docx","docm","rtf","odt","ppt","pptx","pps","ppsx","odp"].includes(x)?"office":["txt","eml","md"].includes(x)?"txt":"autre" };
+function versJpeg(src,w,h,max,q){ const s=Math.min(1,max/Math.max(w,h)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height); return {url:c.toDataURL("image/jpeg",q),w:c.width,h:c.height} }
+/* un PDF (ou un document Office converti en PDF par Dropbox) → une image par page + vignette */
+async function depuisPdf(buf,k,etat){ const lib=await pdfjs(), doc=await lib.getDocument({data:buf}).promise, n=Math.min(doc.numPages,MAXPAGES), P=[]; let mini=null;
+  for(let i=1;i<=n;i++){ etat(`page ${i} sur ${n}`); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), sc=Math.min(3,LONG/Math.max(v0.width,v0.height)), vp=pg.getViewport({scale:sc});
+    const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise; const j=versJpeg(c,c.width,c.height,LONG,.75); await ecrire(`${DOCS}/${k}/p${i}.txt`,j.url); P.push({w:j.w,h:j.h});
+    if(i===1) mini=versJpeg(c,c.width,c.height,MINI,.7).url; pg.cleanup() }
+  await ecrire(`${DOCS}/${k}/mini.txt`,mini); return {type:"pages",pages:n,total:doc.numPages,dims:P} }
+async function depuisImage(blob,k){ let bmp; try{ bmp=await createImageBitmap(blob,{imageOrientation:"from-image"}) }catch(e){ const u=URL.createObjectURL(blob); bmp=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error("image illisible")); i.src=u }) }
+  const w=bmp.width||bmp.naturalWidth, h=bmp.height||bmp.naturalHeight, j=versJpeg(bmp,w,h,LONG,.8); await ecrire(`${DOCS}/${k}/p1.txt`,j.url); await ecrire(`${DOCS}/${k}/mini.txt`,versJpeg(bmp,w,h,MINI,.7).url); return {type:"pages",pages:1,total:1,dims:[{w:j.w,h:j.h}]} }
+async function depuisClasseur(buf,k){ if(!window.XLSX) await charge("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+  let wb; try{ wb=XLSX.read(new Uint8Array(buf),{type:"array"}) }catch(e){ wb=XLSX.read(new Uint8Array(buf),{type:"array",codepage:1252}) }
+  const F=wb.SheetNames.map(n=>{ const ws=wb.Sheets[n]; if(ws["!ref"]){ const r=XLSX.utils.decode_range(ws["!ref"]); r.e.r=Math.min(r.e.r,r.s.r+800); r.e.c=Math.min(r.e.c,r.s.c+40); ws["!ref"]=XLSX.utils.encode_range(r) } return {n,h:XLSX.utils.sheet_to_html(ws,{header:"",footer:""})} });
+  let html=F.map(f=>`<h3>${esc(f.n)}</h3><div class="xlsv">${f.h}</div>`).join(""); if(html.length>3500000) html=html.slice(0,3500000)+"<p>… (tronqué)</p>";
+  const ws0=wb.Sheets[wb.SheetNames[0]], R=XLSX.utils.sheet_to_json(ws0,{header:1,defval:""}).filter(r=>r.some(c=>String(c).trim())).slice(0,14).map(r=>r.slice(0,8).map(c=>String(c).slice(0,40)));
+  await ecrire(`${DOCS}/${k}/html.txt`,html); return {type:"html",feuilles:wb.SheetNames,extrait:R} }
+async function depuisTexte(blob,k){ const t=(await blob.text()).slice(0,2000000); await ecrire(`${DOCS}/${k}/html.txt`,`<pre style="white-space:pre-wrap">${esc(t)}</pre>`); return {type:"html",extraitTexte:t.slice(0,1500)} }
+async function telecharger(ap){ const r=await api("files/download",{path:ap},{contenu:true,brut:true}); return await r.blob() }
+/* prépare un fichier ; renvoie l'état écrit dans meta.txt */
+async function preparer(p,k,etat=()=>{}){ k=k||await cle(p); const ap=apiChemin(p), nom=String(p).split("/").pop();
+  let md; try{ md=await api("files/get_metadata",{path:ap}) }catch(e){ const m={v:1,nom,p:canon(p),err:"introuvable",le:new Date().toISOString()}; await ecrire(`${DOCS}/${k}/meta.txt`,JSON.stringify(m)); return m }
+  const old=await lireTexte(`${DOCS}/${k}/meta.txt`).then(t=>t?JSON.parse(t):null).catch(()=>null);
+  if(old&&old.rev===md.rev&&!old.errTemp) return old;
+  const base={v:1,nom:md.name,p:canon(p),rev:md.rev,taille:md.size,modifie:md.server_modified,client:md.client_modified,le:new Date().toISOString()};
+  let m; const ty=TYPE(md.name);
+  try{
+    if(md.size>MAXO) m={...base,err:"volumineux"};
+    else if(ty==="autre") m={...base,err:"format"};
+    else if(ty==="office"){ etat("conversion par Dropbox"); const r=await api("files/get_preview",{path:ap},{contenu:true,brut:true}); const b=await r.blob(); m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat)} }
+    else { etat("téléchargement"); const b=await telecharger(ap);
+      if(ty==="pdf") m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat)};
+      else if(ty==="img") m={...base,...await depuisImage(b,k)};
+      else if(ty==="heic"){ await charge("https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js"); const j=await heic2any({blob:b,toType:"image/jpeg",quality:.85}); m={...base,...await depuisImage(Array.isArray(j)?j[0]:j,k)} }
+      else if(ty==="xls") m={...base,...await depuisClasseur(await b.arrayBuffer(),k)};
+      else m={...base,...await depuisTexte(b,k)} } }
+  catch(e){ console.error(e); m={...base,err:"echec",errTemp:true,info:String(e.message||e).slice(0,200)} }
+  await ecrire(`${DOCS}/${k}/meta.txt`,JSON.stringify(m)); return m }
+/* ---------------- affichage ---------------- */
+const JOURNAL=[]; let FAITS=0;
+function noter(t,c){ JOURNAL.unshift({h:new Date().toLocaleTimeString("fr-BE"),t,c}); JOURNAL.length=Math.min(JOURNAL.length,40); const j=$("#jr"); if(j) j.innerHTML=JOURNAL.map(x=>`<tr><td class="mut">${x.h}</td><td class="${x.c||""}">${esc(x.t)}</td></tr>`).join("") }
+const libErr={volumineux:"trop volumineux (plus de 40 Mo) : à ouvrir dans Dropbox",format:"format sans aperçu possible (DWG, PLN…) : à ouvrir dans Dropbox",introuvable:"fichier introuvable dans Dropbox",echec:"échec de la préparation"};
+async function modeUn(){ $("#Z").innerHTML=`<div class="carte"><p class="big">Préparation de l'aperçu…</p><p id="nm" class="mut">${esc(UNE.p.split("/").pop())}</p><p id="et" class="mut">démarrage</p><p class="mut" style="font-size:12px">Cette fenêtre se ferme d'elle-même. Le document s'affiche ensuite dans la plateforme.</p></div>`;
+  try{ if(!UNE.k) UNE.k=await cle(UNE.p); const m=await preparer(UNE.p,UNE.k,t=>{ $("#et").textContent=t }); await supprimer(`${DOCS}/_demandes/${UNE.k}.txt`);
+    $("#et").innerHTML=m.err?`<span class="err">${esc(libErr[m.err]||m.err)}</span>`:`<span class="ok">✔ Aperçu prêt</span>`; setTimeout(()=>window.close(),m.err?4000:700) }
+  catch(e){ $("#et").innerHTML=`<span class="err">${esc(e.message||e)}</span>` } }
+/* veille : traite les demandes de la plateforme, puis prépare d'avance les fichiers des dossiers en cours */
+let ARRET=false;
+async function battement(){ await ecrire(`${DOCS}/_veille.txt`,JSON.stringify({le:new Date().toISOString(),par:(LS.get("moi",{})||{}).email||""})).catch(()=>{}) }
+async function demandes(){ let r; try{ r=await api("files/list_folder",{path:`${DOCS}/_demandes`,limit:200}) }catch(e){ return 0 } const E=(r.entries||[]).filter(e=>e[".tag"]==="file"&&/\.txt$/.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified)));
+  for(const e of E){ if(ARRET) break; const k=e.name.replace(/\.txt$/,""); let d={}; try{ d=JSON.parse(await lireTexte(e.path_lower)||"{}") }catch(_){}
+    if(d.p){ $("#cours").textContent=d.p.split("/").pop(); try{ const m=await preparer(d.p,k,t=>{ $("#cours").textContent=d.p.split("/").pop()+" — "+t }); FAITS++; noter(`${m.err?"⚠":"✔"} ${m.nom||d.p.split("/").pop()}${m.err?" : "+(libErr[m.err]||m.err):""}`,m.err?"err":"ok") }catch(x){ noter("⚠ "+d.p.split("/").pop()+" : "+(x.message||x),"err") } }
+    await supprimer(e.path_lower) } $("#cours").textContent="—"; return E.length }
+const IDX=LS.get("apercusIdx",{});   /* clé → rev déjà préparée sur ce poste (évite de relire Dropbox) */
+async function avance(){ let L; try{ L=JSON.parse(await lireTexte(`${DOCS}/_dossiers.txt`)||"[]") }catch(e){ L=[] } if(!Array.isArray(L)||!L.length) return;
+  for(const dos of L){ if(ARRET) return; const ap=apiChemin(dos), nomDos=String(dos).replace(/\/+$/,"").split("/").pop(); let E=[];
+    try{ let r=await api("files/list_folder",{path:ap,recursive:true,limit:2000}); E=r.entries||[]; while(r.has_more){ r=await api("files/list_folder/continue",{cursor:r.cursor}); E=E.concat(r.entries||[]) } }catch(e){ continue }
+    const F=E.filter(e=>e[".tag"]==="file"&&TYPE(e.name)!=="autre"&&e.size<=MAXO&&!/^~\$|^\.|\.lck$/i.test(e.name)&&!/\/_apercus\//i.test(e.path_lower)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified)));
+    for(const e of F){ if(ARRET) return; await demandes(); const pl=String(e.path_display||e.path_lower), i=pl.toLowerCase().indexOf("/"+nomDos.toLowerCase()+"/"); if(i<0) continue;
+      const p=String(dos).replace(/\/+$/,"")+pl.slice(i+nomDos.length+1), k=await cle(p); if(IDX[k]===e.rev) continue;
+      $("#cours").textContent=e.name; try{ const m=await preparer(p,k,t=>{ $("#cours").textContent=e.name+" — "+t }); if(!m.errTemp){ IDX[k]=e.rev; LS.set("apercusIdx",IDX) } if(m.le&&Date.now()-Date.parse(m.le)<60000){ FAITS++; noter(`${m.err?"⚠":"✔"} ${e.name}`,m.err?"err":"ok") } }catch(x){ noter("⚠ "+e.name+" : "+(x.message||x),"err") }
+      $("#nb").textContent=FAITS } } $("#cours").textContent="—" }
+async function modeVeille(){ $("#Z").innerHTML=`<div class="carte"><p class="big">✔ Veille des aperçus active</p><p class="mut">Laissez cet onglet ouvert : les aperçus des documents des dossiers en cours sont préparés d'avance, et ceux demandés depuis la plateforme tout de suite. Vous pouvez réduire la fenêtre.</p>
+  <p>En cours : <b id="cours">—</b> · préparés depuis l'ouverture : <b id="nb">0</b></p><button class="btn l" id="stop">Arrêter la veille</button></div><div class="carte"><b>Journal</b><table><tbody id="jr"></tbody></table></div>`;
+  $("#stop").onclick=()=>{ ARRET=true; $("#stop").disabled=true; $("#stop").textContent="Veille arrêtée (rechargez la page pour la relancer)" };
+  await battement(); setInterval(()=>{ if(!ARRET) battement() },60000); let tour=0;
+  while(!ARRET){ try{ await demandes(); if(tour%40===0) await avance(); $("#nb").textContent=FAITS }catch(e){ noter("⚠ "+(e.message||e),"err") } tour++; await new Promise(z=>setTimeout(z,3000)) } }
+function ecranConnexion(msg){ $("#Z").innerHTML=`<div class="carte"><p class="big">Connexion à Dropbox</p><p>Connectez-vous avec le compte Dropbox qui a accès à « GMJ Group ». C'est à faire une seule fois sur cet ordinateur.</p>${msg?`<p class="err">${esc(msg)}</p>`:""}<button class="btn" id="cx">Se connecter avec Dropbox</button></div>`; $("#cx").onclick=connecter }
+(async()=>{ try{ if(!DBX.tok) return ecranConnexion(); if(!DBX.root) await initCompte(); await api("files/get_metadata",{path:`ns:${NS}/_App chantier`});
+    await api("files/create_folder_v2",{path:`${DOCS}/_demandes`}).catch(()=>{});
+    if(UNE.p) return modeUn(); return modeVeille() }
+  catch(e){ console.error(e); if(!DBX.tok||e.status===401) return ecranConnexion(e.message); $("#Z").innerHTML=`<div class="carte"><p class="err"><b>Problème</b> : ${esc(e.message||e)}</p><p class="mut">Le compte Dropbox connecté sur cet ordinateur doit avoir accès au dossier « GMJ Group ».</p><button class="btn" onclick="location.reload()">Réessayer</button> <button class="btn l" id="dx">Changer de compte</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() } } })();
+</script></body></html>

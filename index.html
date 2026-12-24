@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.8.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.8.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -420,7 +420,7 @@ function changerOuvrier(){ if(!confirm(tr("Changer d'ouvrier sur ce téléphone 
 function ecranConnexion(msg){ $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
   <p class="mut pt" style="margin-top:12px">Ajoutez ensuite l'application sur l'écran d'accueil : iPhone : bouton Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil ».</p></div>`; $("#cx").onclick=connecter }
 async function demarrer(){ verifierVersion(); majLangue(); document.documentElement.lang=langue(); if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
-  try{ if(!DEMO){ await retourConnexion(); if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await resoudreChemins(); await charger() } else S.moi=quiSuisJe()
+  try{ if(!DEMO){ if(await retourConnexion()){ let r=""; try{ r=sessionStorage.getItem("gmjc_retour")||""; sessionStorage.removeItem("gmjc_retour") }catch(e){} if(r&&r.startsWith(location.origin)){ LS.set("root",null); location.replace(r); return } } if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await resoudreChemins(); await charger() } else S.moi=quiSuisJe()
       if(!S.moi&&mesOuvriers().length>1) return ecranChoixOuvrier();
       if(!S.moi){ $("#Z").innerHTML=`<div class="carte"><h2>Compte non reconnu</h2><p>Le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b> n'est pas encore inscrit comme ouvrier dans la plateforme.</p><p class="mut">Demandez au bureau de l'ajouter (Paramètres › Ouvriers), puis rouvrez l'application.</p><button class="btn" id="dx">Se déconnecter</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() }; return } }
     else await charger();
