@@ -99,6 +99,7 @@ async function preparer(p,k,etat=()=>{},complet=true){ k=k||await cle(p); const 
       else m={...base,...await depuisTexte(b,k)} } }
   catch(e){ console.error(e); m={...base,err:"echec",errTemp:true,info:String(e.message||e).slice(0,200)} }
   await ecrire(`${DOCS}/${k}/meta.txt`,JSON.stringify(m)); return m }
+const avecDelai=(pr,ms,nom)=>Promise.race([pr,new Promise((_,ko)=>setTimeout(()=>ko(new Error("trop long (plus de "+Math.round(ms/1000)+" s)")),ms))]);
 /* ---------------- affichage ---------------- */
 const JOURNAL=[]; let FAITS=0;
 function noter(t,c){ JOURNAL.unshift({h:new Date().toLocaleTimeString("fr-BE"),t,c}); JOURNAL.length=Math.min(JOURNAL.length,40); const j=$("#jr"); if(j) j.innerHTML=JOURNAL.map(x=>`<tr><td class="mut">${x.h}</td><td class="${x.c||""}">${esc(x.t)}</td></tr>`).join("") }
@@ -116,12 +117,15 @@ let ARRET=false;
 async function battement(){ await ecrire(`${DOCS}/_veille.txt`,JSON.stringify({le:new Date().toISOString(),par:(LS.get("moi",{})||{}).email||""})).catch(()=>{}) }
 async function demandes(){ let r; try{ r=await api("files/list_folder",{path:`${DOCS}/_demandes`,limit:200}) }catch(e){ return 0 } const E=(r.entries||[]).filter(e=>e[".tag"]==="file"&&/\.txt$/.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified)));
   for(const e of E){ if(ARRET) break; const k=e.name.replace(/\.txt$/,""); let d={}; try{ d=JSON.parse(await lireTexte(e.path_lower)||"{}") }catch(_){}
-    if(d.p){ $("#cours").textContent=d.p.split("/").pop(); for(let w=0;w<60&&ENCOURS.has(k);w++) await new Promise(z=>setTimeout(z,500)); ENCOURS.add(k); try{ const m=await preparer(d.p,k,t=>{ $("#cours").textContent=d.p.split("/").pop()+" — "+t },true); FAITS++; noter(`${m.err?"⚠":"✔"} ${m.nom||d.p.split("/").pop()}${m.err?" : "+(libErr[m.err]||m.err):""}`,m.err?"err":"ok") }catch(x){ noter("⚠ "+d.p.split("/").pop()+" : "+(x.message||x),"err") } finally{ ENCOURS.delete(k) } }
+    if(d.p){ $("#cours").textContent=d.p.split("/").pop(); for(let w=0;w<60&&ENCOURS.has(k);w++) await new Promise(z=>setTimeout(z,500)); ENCOURS.add(k); try{ const m=await avecDelai(preparer(d.p,k,t=>{ $("#cours").textContent=d.p.split("/").pop()+" — "+t },true),150000); FAITS++; noter(`${m.err?"⚠":"✔"} ${m.nom||d.p.split("/").pop()}${m.err?" : "+(libErr[m.err]||m.err):""}`,m.err?"err":"ok") }catch(x){ noter("⚠ "+d.p.split("/").pop()+" : "+(x.message||x),"err") } finally{ ENCOURS.delete(k) } }
     await supprimer(e.path_lower) } $("#cours").textContent="—"; return E.length }
 const IDX=LS.get("apercusIdx",{});   /* clé → rev déjà préparée sur ce poste (évite de relire Dropbox) */
 const ENCOURS=new Set();
 const prio=p=>{ const l=p.toLowerCase(); return /\/(plans?|fiches? techniques?|d[ée]tails? techniques?|documents ouvriers)\//.test(l)?0:/\/(e-mails?|archives?[^/]*|_corbeille|compta|admin|bons de livraison)\//.test(l)?2:1 };
-async function avance(){ let L; try{ L=JSON.parse(await lireTexte(`${DOCS}/_dossiers.txt`)||"[]") }catch(e){ L=[] } if(!Array.isArray(L)||!L.length) return;
+async function listeDossiers(){ try{ const r=await api("files/list_folder",{path:`${DOCS}/_dossiers`,limit:2000}); const F=(r.entries||[]).filter(e=>e[".tag"]==="file").sort((a,b)=>b.name.localeCompare(a.name));
+    if(F.length){ const L=JSON.parse(await lireTexte(F[0].path_lower)||"[]"); for(const e of F.slice(20)) supprimer(e.path_lower); return L } }catch(e){}
+  try{ return JSON.parse(await lireTexte(`${DOCS}/_dossiers.txt`)||"[]") }catch(e){ return [] } }
+async function avance(){ const L=await listeDossiers(); if(!Array.isArray(L)||!L.length){ noter("En attente de la liste des dossiers en cours (ouvrez la plateforme une minute)."); return }
   const Q=[];
   for(const dos of L){ if(ARRET) return; const ap=apiChemin(dos), nomDos=String(dos).replace(/\/+$/,"").split("/").pop(); let E=[];
     try{ let r=await api("files/list_folder",{path:ap,recursive:true,limit:2000}); E=r.entries||[]; while(r.has_more){ r=await api("files/list_folder/continue",{cursor:r.cursor}); E=E.concat(r.entries||[]) } }catch(e){ continue }
@@ -129,7 +133,7 @@ async function avance(){ let L; try{ L=JSON.parse(await lireTexte(`${DOCS}/_doss
       Q.push({p:String(dos).replace(/\/+$/,"")+pl.slice(i+nomDos.length+1),rev:e.rev,nom:e.name,t:String(e.server_modified||"")}) } }
   Q.sort((a,b)=>prio(a.p)-prio(b.p)||b.t.localeCompare(a.t)); $("#reste").textContent=Q.length;
   let n=0; await Promise.all([0,1,2].map(async()=>{ while(n<Q.length&&!ARRET){ const f=Q[n++]; $("#reste").textContent=Q.length-n; const k=await cle(f.p); if(IDX[k]===f.rev||ENCOURS.has(k)) continue;
-    ENCOURS.add(k); try{ const m=await preparer(f.p,k,()=>{},false); if(!m.errTemp){ IDX[k]=f.rev; LS.set("apercusIdx",IDX) } if(m.le&&Date.now()-Date.parse(m.le)<60000){ FAITS++; $("#nb").textContent=FAITS; noter(`${m.err?"⚠":"✔"} ${f.nom}`,m.err?"err":"ok") } }
+    ENCOURS.add(k); try{ const m=await avecDelai(preparer(f.p,k,()=>{},false),60000); if(!m.errTemp){ IDX[k]=f.rev; LS.set("apercusIdx",IDX) } if(m.le&&Date.now()-Date.parse(m.le)<60000){ FAITS++; $("#nb").textContent=FAITS; noter(`${m.err?"⚠":"✔"} ${f.nom}`,m.err?"err":"ok") } }
     catch(x){ noter("⚠ "+f.nom+" : "+(x.message||x),"err") } finally{ ENCOURS.delete(k) } } })); $("#reste").textContent="0" }
 async function modeVeille(){ $("#Z").innerHTML=`<div class="carte"><p class="big">✔ Veille des aperçus active</p><p class="mut">Laissez cet onglet ouvert : les aperçus des documents des dossiers en cours sont préparés d'avance (1re page), et les documents ouverts depuis la plateforme sont préparés en entier tout de suite. Vous pouvez réduire la fenêtre.</p>
   <p>Demande en cours : <b id="cours">—</b><br>Préparés depuis l'ouverture : <b id="nb">0</b> · restant à vérifier : <b id="reste">…</b></p><button class="btn l" id="stop">Arrêter la veille</button></div><div class="carte"><b>Journal</b><table><tbody id="jr"></tbody></table></div>`;
