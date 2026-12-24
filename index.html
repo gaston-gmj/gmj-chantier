@@ -47,6 +47,12 @@ label.f>*{margin-top:4px}
 .auj{background:#FFF7E0!important}
 .grille{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .grille img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#E9EDF2}
+.vigs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.vig{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:#E9EDF2;flex:none}
+.vig img{width:100%;height:100%;object-fit:cover;display:block}
+.vig .x{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(22,40,74,.85);color:#fff;font-size:14px;line-height:24px;padding:0;cursor:pointer}
+.vig .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;padding:4px;text-align:center;word-break:break-all}
+.duo{display:flex;gap:8px}.duo .btn{flex:1}
 .big{font-size:30px;font-weight:700;letter-spacing:.5px}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:#16284A;color:#fff;padding:12px 14px;border-radius:12px;z-index:9;font-size:15px}
 .demo{background:#FFF3C4;color:#6B4E00;font-size:13px;padding:8px 12px;border-radius:10px;margin:0 0 10px}
@@ -69,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.2.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.3.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -242,11 +248,12 @@ function vueChantier(Z){ const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(pl
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}<div class="chips" style="margin:0 0 10px"><button class="chip" data-ong="plan" aria-pressed="${S.chOng==="plan"}">Mes chantiers planifiés (${P.length})</button><button class="chip" data-ong="tous" aria-pressed="${S.chOng==="tous"}">Tous les chantiers (${Tous.length})</button></div>
   <div class="carte"><label class="f" style="margin:0">Chantier<select id="cs">${Ch.map(x=>`<option value="${esc(x.uid)}" ${x.uid===S.chantier?"selected":""}>${esc(x.numero)} ${esc(x.nom)}</option>`).join("")||`<option>Aucun chantier</option>`}</select></label>${c&&!planifie(c)?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">Pas planifié pour vous</span></p>`:""}${c&&c.adresse?`<p class="mut pt" style="margin:8px 0 0">${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></p>`:""}</div>
   <div id="docs"><div class="carte mut">Chargement des documents…</div></div>
-  <div class="carte"><h2>Photos du chantier</h2><label class="btn pr" style="cursor:pointer">📷 Prendre ou ajouter des photos<input type="file" accept="image/*" capture="environment" multiple id="ph" hidden></label><div class="grille" id="gr" style="margin-top:10px"></div></div>`;
+  <div class="carte"><h2>Photos du chantier</h2><div class="duo"><label class="btn pr" style="cursor:pointer">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" id="ph" hidden></label><label class="btn" style="cursor:pointer">🖼 Depuis la galerie<input type="file" accept="image/*" multiple id="ph2" hidden></label></div><div class="grille" id="gr" style="margin-top:10px"></div></div>`;
   $("#cs").onchange=e=>{ S.chantier=e.target.value; rendre() };
   $$("[data-ong]",Z).forEach(b=>b.onclick=()=>{ S.chOng=b.dataset.ong; rendre() });
   if(!c){ $("#docs").innerHTML=`<div class="carte mut">Aucun chantier.</div>`; return }
   docsChantier(c,sd); photosChantier(c,sd);
+  $("#ph2").onchange=e=>$("#ph").onchange(e);
   $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${c.dossier}/${sd.photos||"Photos chantier"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false}) }
     toast(DEMO?"Démo : les photos ne sont pas envoyées":`${F.length} photo(s) en cours d'envoi`); if(!DEMO) envoyerFile().then(()=>photosChantier(c,sd,true)) } }
 async function docsChantier(c,sd){ const Z=$("#docs"); const R=[["Plans",sd.plans||"Plans"],["Fiches techniques",sd.fiches||"Fiches techniques"],["Détails techniques",sd.details||"Détails techniques"]];
@@ -265,18 +272,32 @@ async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(D
   catch(e){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Dossier photos introuvable.</p>` } }
 
 /* ---------------- questions au bureau ---------------- */
+/* miniature 160 px gardée sur le téléphone (affichage hors ligne dans « Mes questions ») */
+async function vignette(f){ try{ const u=URL.createObjectURL(f); const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=u });
+  const k=160/Math.max(im.naturalWidth,im.naturalHeight), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*Math.min(1,k))); c.height=Math.max(1,Math.round(im.naturalHeight*Math.min(1,k)));
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); return c.toDataURL("image/jpeg",.7) }catch(e){ return "" } }
 function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.plan.reponses)||{};
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration : la question n'est pas envoyée.</div>`:""}<div class="carte"><h2>Poser une question au bureau</h2>
     <label class="f">Chantier<select id="qc">${optChantiers(S.chantier||"",true)}</select></label>
     <label class="f">Question<textarea id="qt" placeholder="Votre question…"></textarea></label>
-    <label class="btn" style="cursor:pointer">📷 Joindre une photo<input type="file" accept="image/*" capture="environment" id="qp" hidden></label><p class="mut pt" id="qpn" style="margin:4px 0 0"></p>
+    <div class="duo"><label class="btn" style="cursor:pointer">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" id="qp" hidden></label><label class="btn" style="cursor:pointer">🖼 Depuis la galerie<input type="file" accept="image/*" multiple id="qp2" hidden></label></div>
+    <div class="vigs" id="qpv"></div>
     <button class="btn pr" id="qe">Envoyer la question</button></div>
-  ${S.qs.length?`<div class="carte"><h2>Mes questions</h2>${S.qs.slice().reverse().map(q=>{ const r=Rp[q.id]; return `<div class="lig" style="display:block"><div class="mut pt">${esc(jourFr(q.le.slice(0,10)))} · ${esc((chantierDe(q.chantier)||{}).numero||"")}</div><div>${esc(q.texte)}</div>${r?`<div style="margin-top:6px;background:var(--okf);border-radius:10px;padding:8px 10px"><b>Réponse${r.par?" de "+esc(r.par):""}</b><div>${esc(r.texte)}</div></div>`:`<span class="pill p-att">en attente de réponse</span>`}</div>` }).join("")}</div>`:""}`;
-  let photo=null; $("#qp").onchange=e=>{ photo=e.target.files[0]||null; $("#qpn").textContent=photo?"Photo jointe : "+photo.name:"" };
+  ${S.qs.length?`<div class="carte"><h2>Mes questions</h2>${S.qs.slice().reverse().map(q=>{ const r=Rp[q.id]; return `<div class="lig" style="display:block"><div class="mut pt">${esc(jourFr(q.le.slice(0,10)))} · ${esc((chantierDe(q.chantier)||{}).numero||"")}</div><div>${esc(q.texte)}</div>${(q.vigs||[]).length?`<div class="vigs">${q.vigs.map(v=>`<div class="vig">${v?`<img alt="" src="${v}">`:`<span class="n">photo</span>`}</div>`).join("")}</div>`:(q.photos||[]).length?`<div class="mut pt">📷 ${q.photos.length} photo(s) jointe(s)</div>`:""}${r?`<div style="margin-top:6px;background:var(--okf);border-radius:10px;padding:8px 10px"><b>Réponse${r.par?" de "+esc(r.par):""}</b><div>${esc(r.texte)}</div></div>`:`<span class="pill p-att">en attente de réponse</span>`}</div>` }).join("")}</div>`:""}`;
+  /* photos jointes : plusieurs, depuis l'appareil ou la galerie, avec miniatures et croix pour retirer */
+  const P=[]; const majV=()=>{ $("#qpv").innerHTML=P.map((p,i)=>`<div class="vig">${p.v?`<img alt="" src="${p.v}">`:`<span class="n">${esc(p.f.name||"photo")}</span>`}<button type="button" class="x" data-rx="${i}" aria-label="Retirer">×</button></div>`).join("");
+    $$("[data-rx]",$("#qpv")).forEach(b=>b.onclick=()=>{ P.splice(+b.dataset.rx,1); majV() }) };
+  const ajout=async e=>{ const F=[...e.target.files]; e.target.value=""; for(const f of F){ P.push({f,v:await vignette(f)}) } majV() };
+  $("#qp").onchange=ajout; $("#qp2").onchange=ajout;
   $("#qe").onclick=async()=>{ const t=$("#qt").value.trim(); if(!t){ toast("Écrivez votre question"); return } const id="q"+Date.now().toString(36), c=chantierDe($("#qc").value);
-    const q={id,ouvrier:S.moi&&S.moi.id,chantier:c?c.uid:"",numero:c?c.numero:"",texte:t,le:new Date().toISOString(),photo:null};
-    if(photo&&c&&!DEMO){ const sd=(S.cfg&&S.cfg.sousDossiers)||{}; q.photo=`${c.dossier}/${sd.photos||"Photos chantier"}/${photo.name||id+".jpg"}`; await enFile({id:"f:"+id,le:q.le,chemin:q.photo,blob:photo,ecraser:false}) }
+    const q={id,ouvrier:S.moi&&S.moi.id,chantier:c?c.uid:"",numero:c?c.numero:"",texte:t,le:new Date().toISOString(),photos:[]};
+    /* avec un chantier : dans le dossier Photos du chantier ; sans chantier : dans le dossier de l'ouvrier (rien n'est perdu) ; nom d'origine gardé */
+    const sd=(S.cfg&&S.cfg.sousDossiers)||{}, dir=c&&c.dossier?`${c.dossier}/${sd.photos||"Photos"}`:`${APP.base}/${S.moi?S.moi.id:"inconnu"}/photos`;
+    P.forEach((p,i)=>q.photos.push(`${dir}/${p.f.name||`${id}-${i+1}.jpg`}`));
+    q.photo=q.photos[0]||null;
+    if(!DEMO) for(let i=0;i<P.length;i++) await enFile({id:`f:${id}:${i}`,le:q.le,chemin:q.photos[i],blob:P[i].f,ecraser:false});
     if(!DEMO) await enFile({id:"q:"+id,le:q.le,chemin:`${APP.base}/${S.moi.id}/questions/${id}.json`,texte:JSON.stringify(q,null,1),ecraser:true});
+    q.vigs=P.map(p=>p.v||"");
     S.qs.push(q); LS.set("qs",S.qs); toast(DEMO?"Démo : question non envoyée":"Question envoyée au bureau"); envoyerFile(); rendre() } }
 
 /* ---------------- navigation ---------------- */
