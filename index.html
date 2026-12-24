@@ -75,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.4.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.5.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -145,7 +145,7 @@ function demoDonnees(){ const a=auj();
 async function charger(){ if(DEMO){ demoDonnees(); return }
   try{ const c=await lireJson(APP.base+"/config.json"); if(c){ S.cfg=c; LS.set("cfg",c) } }catch(e){ console.warn(e) }
   const em=(DBX.moi&&DBX.moi.email||"").toLowerCase(); S.moi=(S.cfg&&S.cfg.ouvriers||[]).find(o=>String(o.email||"").toLowerCase()===em)||null;
-  if(S.moi){ try{ const p=await lireJson(`${APP.base}/${S.moi.id}/planning.json`); if(p){ S.plan=p; LS.set("plan",p) } }catch(e){ console.warn(e) } } }
+  if(S.moi){ try{ const p=await lireJson(`${APP.base}/${S.moi.id}/planning.json`); if(p){ S.plan=p; LS.set("plan",p); appliquerCorrections() } }catch(e){ console.warn(e) } } }
 
 /* ---------------- pointage du jour ---------------- */
 const jourCle=d=>"jour:"+d;
@@ -154,10 +154,13 @@ const enMin=h=>{ const [a,b]=String(h||"").split(":").map(Number); return a*60+b
 const versHM=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const maintenant5=()=>{ const n=new Date(); return versHM(Math.round((n.getHours()*60+n.getMinutes())/5)*5) };
 function minutesBrutes(J){ return J.tranches.reduce((s,t)=>s+Math.max(0,enMin(t.fin)-enMin(t.debut)),0) }
-function valide(d){ return !!(S.plan&&(S.plan.valides||[]).includes(d)) }
+function valide(d){ return false }   /* plus de validation : les journées restent modifiables ; le bureau corrige si besoin */
+/* corrections faites par le bureau (planning.json « corriges ») : elles remplacent la journée sur le téléphone, une seule fois */
+function appliquerCorrections(){ const C=(S.plan&&S.plan.corriges)||{}; for(const [d,c] of Object.entries(C)){ if(!c||!c.bureau) continue; const J=LS.get(jourCle(d),null); if(J&&J.corrigeLe===c.bureau.le) continue;
+  LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.supprime?[]:(c.tranches||[]),prestation:c.prestation||"Travail",remarque:c.supprime?"":(c.remarque||""),corrigeLe:c.bureau.le,corrigeBureau:true,supprimeBureau:!!c.supprime,corrigePar:c.bureau.par||""}) } }
 async function positionGPS(){ if(!(S.cfg&&S.cfg.gps)||!navigator.geolocation) return null;
   return new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})) }
-async function sauverJour(J){ J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
+async function sauverJour(J){ if(J.corrigeBureau){ J.corrigeBureau=false; J.supprimeBureau=false; J.modifApresCorrection=true } J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
   if(DEMO) return; await enFile({id:"p:"+J.date,le:J.maj,chemin:`${APP.base}/${S.moi.id}/pointages/${J.date}.json`,texte:JSON.stringify(J,null,1),ecraser:true}); envoyerFile() }
 const planifie=c=>(c.taches||[]).length>0;
 /* liste de chantiers : d'abord ceux où l'ouvrier est planifié, puis tous les autres chantiers en cours */
@@ -174,7 +177,7 @@ function vueJour(Z){ const d=S.jourVu||auj(), J=jourDe(d), bloque=valide(d), pre
   const brut=minutesBrutes(J), net=Math.max(0,brut-(brut>0?midi:0)), trou=trouMax(J);
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration : rien n'est envoyé.</div>`:""}
   <div class="carte"><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" data-j="-1" aria-label="Jour précédent">‹</button><h2 style="flex:1;text-align:center;margin:0">${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2><button class="btn sm" data-j="1" aria-label="Jour suivant" ${d>=auj()?"disabled":""}>›</button></div>
-    ${bloque?`<p class="pt" style="margin:8px 0 0"><span class="pill p-ok">Validé par le bureau</span> Cette journée ne peut plus être modifiée.</p>`:""}</div>
+    ${J.corrigeBureau?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">${J.supprimeBureau?"Supprimée":"Corrigée"} par le bureau${J.corrigePar?" ("+esc(J.corrigePar)+")":""}</span> ${J.supprimeBureau?"Cette journée a été supprimée par le bureau.":"Les heures ci-dessous sont celles corrigées par le bureau."}</p>`:""}</div>
   ${prevus.length?`<div class="carte"><h2>Prévu</h2>${prevus.map(({c,t})=>`<div class="lig"><div><b>${esc(c.numero)} ${esc(c.nom)}</b><div class="mut">${esc(t.lib)}</div></div><span class="mut pt">${esc(jourFr(t.deb))} → ${esc(jourFr(t.fin))}</span></div>`).join("")}</div>`:""}
   <div class="carte"><h2>Ma journée</h2>
     <label class="f">Type de journée<select id="prest" ${bloque?"disabled":""}>${((S.cfg&&S.cfg.prestations)||["Travail"]).map(p=>`<option ${J.prestation===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
