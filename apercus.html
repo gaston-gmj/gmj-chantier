@@ -51,7 +51,10 @@ const apiChemin=p=>{ p=String(p||"").normalize("NFC"); if(p.startsWith("ns:"+NS+
 const canon=p=>{ p=String(p||"").normalize("NFC"); if(p.startsWith("ns:"+NS+"//")) return RACINE+"/"+p.slice(("ns:"+NS+"//").length); return p };
 async function cle(p){ const h=await crypto.subtle.digest("SHA-1",new TextEncoder().encode(canon(p).toLowerCase())); return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,24) }
 const lireTexte=async chemin=>{ try{ const r=await api("files/download",{path:chemin},{contenu:true,brut:true}); return await r.text() }catch(e){ if(e.status===409) return null; throw e } };
-const ecrire=(chemin,texte)=>api("files/upload",{path:chemin,mode:"overwrite",mute:true},{contenu:true,corps:new Blob([texte],{type:"text/plain"})});
+async function ecrire(chemin,texte){ for(let i=0;;i++){ try{ return await api("files/upload",{path:chemin,mode:"overwrite",mute:true},{contenu:true,corps:new Blob([texte],{type:"text/plain"})}) }
+  catch(e){ if(i<6&&(e.status===429||e.status>=500||/too_many/.test(e.txt||""))){ await new Promise(z=>setTimeout(z,800*(i+1)+Math.random()*500)); continue } throw e } } }
+/* envoie plusieurs fichiers en même temps (3 à la fois) */
+async function ecrireTous(L){ let i=0; await Promise.all([0,1,2].map(async()=>{ while(i<L.length){ const [c,t]=L[i++]; await ecrire(c,t) } })) }
 const supprimer=chemin=>api("files/delete_v2",{path:chemin}).catch(()=>{});
 const charge=(()=>{ const L={}; return u=>L[u]||(L[u]=new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=u; s.onload=ok; s.onerror=()=>ko(new Error("bibliothèque "+u)); document.head.appendChild(s) })) })();
 async function pdfjs(){ if(!window.pdfjsLib){ await charge("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" } return pdfjsLib }
@@ -59,14 +62,16 @@ const ext=n=>(/\.([a-z0-9]+)$/i.exec(String(n||""))||[,""])[1].toLowerCase();
 const TYPE=n=>{ const x=ext(n); return x==="pdf"?"pdf":["jpg","jpeg","png","gif","webp","bmp","tif","tiff"].includes(x)?"img":["heic","heif"].includes(x)?"heic":["xlsx","xlsm","xls","xlsb","xlt","xltx","xltm","ods","csv"].includes(x)?"xls":["doc","docx","docm","rtf","odt","ppt","pptx","pps","ppsx","odp"].includes(x)?"office":["txt","eml","md"].includes(x)?"txt":"autre" };
 function versJpeg(src,w,h,max,q){ const s=Math.min(1,max/Math.max(w,h)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height); return {url:c.toDataURL("image/jpeg",q),w:c.width,h:c.height} }
 /* un PDF (ou un document Office converti en PDF par Dropbox) → une image par page + vignette */
-async function depuisPdf(buf,k,etat){ const lib=await pdfjs(), doc=await lib.getDocument({data:buf}).promise, n=Math.min(doc.numPages,MAXPAGES), P=[]; let mini=null;
-  for(let i=1;i<=n;i++){ etat(`page ${i} sur ${n}`); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), sc=Math.min(3,LONG/Math.max(v0.width,v0.height)), vp=pg.getViewport({scale:sc});
-    const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
-    await pg.render({canvasContext:x,viewport:vp}).promise; const j=versJpeg(c,c.width,c.height,LONG,.75); await ecrire(`${DOCS}/${k}/p${i}.txt`,j.url); P.push({w:j.w,h:j.h});
-    if(i===1) mini=versJpeg(c,c.width,c.height,MINI,.7).url; pg.cleanup() }
-  await ecrire(`${DOCS}/${k}/mini.txt`,mini); return {type:"pages",pages:n,total:doc.numPages,dims:P} }
+async function depuisPdf(buf,k,etat,complet){ const lib=await pdfjs(), doc=await lib.getDocument({data:buf}).promise, n=Math.min(doc.numPages,MAXPAGES), faire=complet?n:1, P=[], E=[]; let mini=null;
+  for(let i=1;i<=n;i++){ const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), sc=Math.min(3,LONG/Math.max(v0.width,v0.height));
+    if(i>faire){ P.push({w:Math.round(v0.width*sc),h:Math.round(v0.height*sc)}); pg.cleanup(); continue }
+    etat(`page ${i} sur ${faire}`); const vp=pg.getViewport({scale:sc}), c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise; const j=versJpeg(c,c.width,c.height,LONG,.72); E.push([`${DOCS}/${k}/p${i}.txt`,j.url]); P.push({w:j.w,h:j.h});
+    if(i===1){ mini=versJpeg(c,c.width,c.height,MINI,.7).url; E.push([`${DOCS}/${k}/mini.txt`,mini]) } pg.cleanup();
+    if(E.length>=4) await ecrireTous(E.splice(0)) }
+  await ecrireTous(E); return {type:"pages",pages:n,total:doc.numPages,faites:faire,partiel:faire<n,dims:P} }
 async function depuisImage(blob,k){ let bmp; try{ bmp=await createImageBitmap(blob,{imageOrientation:"from-image"}) }catch(e){ const u=URL.createObjectURL(blob); bmp=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error("image illisible")); i.src=u }) }
-  const w=bmp.width||bmp.naturalWidth, h=bmp.height||bmp.naturalHeight, j=versJpeg(bmp,w,h,LONG,.8); await ecrire(`${DOCS}/${k}/p1.txt`,j.url); await ecrire(`${DOCS}/${k}/mini.txt`,versJpeg(bmp,w,h,MINI,.7).url); return {type:"pages",pages:1,total:1,dims:[{w:j.w,h:j.h}]} }
+  const w=bmp.width||bmp.naturalWidth, h=bmp.height||bmp.naturalHeight, j=versJpeg(bmp,w,h,LONG,.78); await ecrireTous([[`${DOCS}/${k}/p1.txt`,j.url],[`${DOCS}/${k}/mini.txt`,versJpeg(bmp,w,h,MINI,.7).url]]); return {type:"pages",pages:1,total:1,dims:[{w:j.w,h:j.h}]} }
 async function depuisClasseur(buf,k){ if(!window.XLSX) await charge("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
   let wb; try{ wb=XLSX.read(new Uint8Array(buf),{type:"array"}) }catch(e){ wb=XLSX.read(new Uint8Array(buf),{type:"array",codepage:1252}) }
   const F=wb.SheetNames.map(n=>{ const ws=wb.Sheets[n]; if(ws["!ref"]){ const r=XLSX.utils.decode_range(ws["!ref"]); r.e.r=Math.min(r.e.r,r.s.r+800); r.e.c=Math.min(r.e.c,r.s.c+40); ws["!ref"]=XLSX.utils.encode_range(r) } return {n,h:XLSX.utils.sheet_to_html(ws,{header:"",footer:""})} });
@@ -76,18 +81,18 @@ async function depuisClasseur(buf,k){ if(!window.XLSX) await charge("https://cdn
 async function depuisTexte(blob,k){ const t=(await blob.text()).slice(0,2000000); await ecrire(`${DOCS}/${k}/html.txt`,`<pre style="white-space:pre-wrap">${esc(t)}</pre>`); return {type:"html",extraitTexte:t.slice(0,1500)} }
 async function telecharger(ap){ const r=await api("files/download",{path:ap},{contenu:true,brut:true}); return await r.blob() }
 /* prépare un fichier ; renvoie l'état écrit dans meta.txt */
-async function preparer(p,k,etat=()=>{}){ k=k||await cle(p); const ap=apiChemin(p), nom=String(p).split("/").pop();
+async function preparer(p,k,etat=()=>{},complet=true){ k=k||await cle(p); const ap=apiChemin(p), nom=String(p).split("/").pop();
   let md; try{ md=await api("files/get_metadata",{path:ap}) }catch(e){ const m={v:1,nom,p:canon(p),err:"introuvable",le:new Date().toISOString()}; await ecrire(`${DOCS}/${k}/meta.txt`,JSON.stringify(m)); return m }
   const old=await lireTexte(`${DOCS}/${k}/meta.txt`).then(t=>t?JSON.parse(t):null).catch(()=>null);
-  if(old&&old.rev===md.rev&&!old.errTemp) return old;
+  if(old&&old.rev===md.rev&&!old.errTemp&&!(complet&&old.partiel)) return old;
   const base={v:1,nom:md.name,p:canon(p),rev:md.rev,taille:md.size,modifie:md.server_modified,client:md.client_modified,le:new Date().toISOString()};
   let m; const ty=TYPE(md.name);
   try{
     if(md.size>MAXO) m={...base,err:"volumineux"};
     else if(ty==="autre") m={...base,err:"format"};
-    else if(ty==="office"){ etat("conversion par Dropbox"); const r=await api("files/get_preview",{path:ap},{contenu:true,brut:true}); const b=await r.blob(); m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat)} }
+    else if(ty==="office"){ etat("conversion par Dropbox"); const r=await api("files/get_preview",{path:ap},{contenu:true,brut:true}); const b=await r.blob(); m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat,complet)} }
     else { etat("téléchargement"); const b=await telecharger(ap);
-      if(ty==="pdf") m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat)};
+      if(ty==="pdf") m={...base,...await depuisPdf(await b.arrayBuffer(),k,etat,complet)};
       else if(ty==="img") m={...base,...await depuisImage(b,k)};
       else if(ty==="heic"){ await charge("https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js"); const j=await heic2any({blob:b,toType:"image/jpeg",quality:.85}); m={...base,...await depuisImage(Array.isArray(j)?j[0]:j,k)} }
       else if(ty==="xls") m={...base,...await depuisClasseur(await b.arrayBuffer(),k)};
@@ -111,22 +116,27 @@ let ARRET=false;
 async function battement(){ await ecrire(`${DOCS}/_veille.txt`,JSON.stringify({le:new Date().toISOString(),par:(LS.get("moi",{})||{}).email||""})).catch(()=>{}) }
 async function demandes(){ let r; try{ r=await api("files/list_folder",{path:`${DOCS}/_demandes`,limit:200}) }catch(e){ return 0 } const E=(r.entries||[]).filter(e=>e[".tag"]==="file"&&/\.txt$/.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified)));
   for(const e of E){ if(ARRET) break; const k=e.name.replace(/\.txt$/,""); let d={}; try{ d=JSON.parse(await lireTexte(e.path_lower)||"{}") }catch(_){}
-    if(d.p){ $("#cours").textContent=d.p.split("/").pop(); try{ const m=await preparer(d.p,k,t=>{ $("#cours").textContent=d.p.split("/").pop()+" — "+t }); FAITS++; noter(`${m.err?"⚠":"✔"} ${m.nom||d.p.split("/").pop()}${m.err?" : "+(libErr[m.err]||m.err):""}`,m.err?"err":"ok") }catch(x){ noter("⚠ "+d.p.split("/").pop()+" : "+(x.message||x),"err") } }
+    if(d.p){ $("#cours").textContent=d.p.split("/").pop(); for(let w=0;w<60&&ENCOURS.has(k);w++) await new Promise(z=>setTimeout(z,500)); ENCOURS.add(k); try{ const m=await preparer(d.p,k,t=>{ $("#cours").textContent=d.p.split("/").pop()+" — "+t },true); FAITS++; noter(`${m.err?"⚠":"✔"} ${m.nom||d.p.split("/").pop()}${m.err?" : "+(libErr[m.err]||m.err):""}`,m.err?"err":"ok") }catch(x){ noter("⚠ "+d.p.split("/").pop()+" : "+(x.message||x),"err") } finally{ ENCOURS.delete(k) } }
     await supprimer(e.path_lower) } $("#cours").textContent="—"; return E.length }
 const IDX=LS.get("apercusIdx",{});   /* clé → rev déjà préparée sur ce poste (évite de relire Dropbox) */
+const ENCOURS=new Set();
+const prio=p=>{ const l=p.toLowerCase(); return /\/(plans?|fiches? techniques?|d[ée]tails? techniques?|documents ouvriers)\//.test(l)?0:/\/(e-mails?|archives?[^/]*|_corbeille|compta|admin|bons de livraison)\//.test(l)?2:1 };
 async function avance(){ let L; try{ L=JSON.parse(await lireTexte(`${DOCS}/_dossiers.txt`)||"[]") }catch(e){ L=[] } if(!Array.isArray(L)||!L.length) return;
+  const Q=[];
   for(const dos of L){ if(ARRET) return; const ap=apiChemin(dos), nomDos=String(dos).replace(/\/+$/,"").split("/").pop(); let E=[];
     try{ let r=await api("files/list_folder",{path:ap,recursive:true,limit:2000}); E=r.entries||[]; while(r.has_more){ r=await api("files/list_folder/continue",{cursor:r.cursor}); E=E.concat(r.entries||[]) } }catch(e){ continue }
-    const F=E.filter(e=>e[".tag"]==="file"&&TYPE(e.name)!=="autre"&&e.size<=MAXO&&!/^~\$|^\.|\.lck$/i.test(e.name)&&!/\/_apercus\//i.test(e.path_lower)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified)));
-    for(const e of F){ if(ARRET) return; await demandes(); const pl=String(e.path_display||e.path_lower), i=pl.toLowerCase().indexOf("/"+nomDos.toLowerCase()+"/"); if(i<0) continue;
-      const p=String(dos).replace(/\/+$/,"")+pl.slice(i+nomDos.length+1), k=await cle(p); if(IDX[k]===e.rev) continue;
-      $("#cours").textContent=e.name; try{ const m=await preparer(p,k,t=>{ $("#cours").textContent=e.name+" — "+t }); if(!m.errTemp){ IDX[k]=e.rev; LS.set("apercusIdx",IDX) } if(m.le&&Date.now()-Date.parse(m.le)<60000){ FAITS++; noter(`${m.err?"⚠":"✔"} ${e.name}`,m.err?"err":"ok") } }catch(x){ noter("⚠ "+e.name+" : "+(x.message||x),"err") }
-      $("#nb").textContent=FAITS } } $("#cours").textContent="—" }
-async function modeVeille(){ $("#Z").innerHTML=`<div class="carte"><p class="big">✔ Veille des aperçus active</p><p class="mut">Laissez cet onglet ouvert : les aperçus des documents des dossiers en cours sont préparés d'avance, et ceux demandés depuis la plateforme tout de suite. Vous pouvez réduire la fenêtre.</p>
-  <p>En cours : <b id="cours">—</b> · préparés depuis l'ouverture : <b id="nb">0</b></p><button class="btn l" id="stop">Arrêter la veille</button></div><div class="carte"><b>Journal</b><table><tbody id="jr"></tbody></table></div>`;
+    for(const e of E){ if(e[".tag"]!=="file"||TYPE(e.name)==="autre"||e.size>MAXO||/^~\$|^\.|\.lck$/i.test(e.name)) continue; const pl=String(e.path_display||e.path_lower), i=pl.toLowerCase().indexOf("/"+nomDos.toLowerCase()+"/"); if(i<0) continue;
+      Q.push({p:String(dos).replace(/\/+$/,"")+pl.slice(i+nomDos.length+1),rev:e.rev,nom:e.name,t:String(e.server_modified||"")}) } }
+  Q.sort((a,b)=>prio(a.p)-prio(b.p)||b.t.localeCompare(a.t)); $("#reste").textContent=Q.length;
+  let n=0; await Promise.all([0,1,2].map(async()=>{ while(n<Q.length&&!ARRET){ const f=Q[n++]; $("#reste").textContent=Q.length-n; const k=await cle(f.p); if(IDX[k]===f.rev||ENCOURS.has(k)) continue;
+    ENCOURS.add(k); try{ const m=await preparer(f.p,k,()=>{},false); if(!m.errTemp){ IDX[k]=f.rev; LS.set("apercusIdx",IDX) } if(m.le&&Date.now()-Date.parse(m.le)<60000){ FAITS++; $("#nb").textContent=FAITS; noter(`${m.err?"⚠":"✔"} ${f.nom}`,m.err?"err":"ok") } }
+    catch(x){ noter("⚠ "+f.nom+" : "+(x.message||x),"err") } finally{ ENCOURS.delete(k) } } })); $("#reste").textContent="0" }
+async function modeVeille(){ $("#Z").innerHTML=`<div class="carte"><p class="big">✔ Veille des aperçus active</p><p class="mut">Laissez cet onglet ouvert : les aperçus des documents des dossiers en cours sont préparés d'avance (1re page), et les documents ouverts depuis la plateforme sont préparés en entier tout de suite. Vous pouvez réduire la fenêtre.</p>
+  <p>Demande en cours : <b id="cours">—</b><br>Préparés depuis l'ouverture : <b id="nb">0</b> · restant à vérifier : <b id="reste">…</b></p><button class="btn l" id="stop">Arrêter la veille</button></div><div class="carte"><b>Journal</b><table><tbody id="jr"></tbody></table></div>`;
   $("#stop").onclick=()=>{ ARRET=true; $("#stop").disabled=true; $("#stop").textContent="Veille arrêtée (rechargez la page pour la relancer)" };
-  await battement(); setInterval(()=>{ if(!ARRET) battement() },60000); let tour=0;
-  while(!ARRET){ try{ await demandes(); if(tour%40===0) await avance(); $("#nb").textContent=FAITS }catch(e){ noter("⚠ "+(e.message||e),"err") } tour++; await new Promise(z=>setTimeout(z,3000)) } }
+  await battement(); setInterval(()=>{ if(!ARRET) battement() },60000);
+  (async()=>{ while(!ARRET){ try{ await demandes() }catch(e){} await new Promise(z=>setTimeout(z,1500)) } })();
+  while(!ARRET){ try{ await avance() }catch(e){ noter("⚠ "+(e.message||e),"err") } for(let t=0;t<100&&!ARRET;t++) await new Promise(z=>setTimeout(z,3000)) } }
 function ecranConnexion(msg){ $("#Z").innerHTML=`<div class="carte"><p class="big">Connexion à Dropbox</p><p>Connectez-vous avec le compte Dropbox qui a accès à « GMJ Group ». C'est à faire une seule fois sur cet ordinateur.</p>${msg?`<p class="err">${esc(msg)}</p>`:""}<button class="btn" id="cx">Se connecter avec Dropbox</button></div>`; $("#cx").onclick=connecter }
 (async()=>{ try{ if(!DBX.tok) return ecranConnexion(); if(!DBX.root) await initCompte(); await api("files/get_metadata",{path:`ns:${NS}/_App chantier`});
     await api("files/create_folder_v2",{path:`${DOCS}/_demandes`}).catch(()=>{});
