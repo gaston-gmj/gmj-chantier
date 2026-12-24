@@ -75,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.5.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.6.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -124,7 +124,7 @@ const fileSuppr=id=>fq("readwrite",s=>s.delete(id));
 let envoiEnCours=false;
 async function envoyerFile(){ if(envoiEnCours||DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true;
   try{ const L=(await fileTout()).sort((a,b)=>a.le.localeCompare(b.le));
-    for(const it of L){ try{ const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); if(it.apercu) await apercusEnFile(it,m) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
+    for(const it of L){ try{ const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); if(it.apercu) await apercusEnFile(it,m); else if(it.blob&&m&&m.path_display) setTimeout(()=>synchroApercus(m.path_display.replace(/\/[^/]*$/,""),[{name:m.name,path_lower:m.path_lower}]),1500) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
   finally{ envoiEnCours=false; majEtat() } }
 /* aperçus d'une photo (petit et grand, JPEG en texte) déposés à côté, dans « _App chantier/_apercus » : la plateforme les lit pour afficher les photos */
 async function apercusEnFile(it,m){ const reel=(m&&m.path_display)||it.chemin, rel=String(reel).replace(/^\/GMJ Group/i,""), base=`${APP.base}/_apercus${rel}`;
@@ -268,10 +268,23 @@ async function docsChantier(c,sd){ const Z=$("#docs"); const R=[["Plans",sd.plan
   const parts=await Promise.all(R.map(async([t,dos])=>{ try{ const E=(await listerDossier(`${c.dossier}/${dos}`)).filter(e=>e[".tag"]==="file").sort((a,b)=>a.name.localeCompare(b.name,"fr")); return [t,E] }catch(e){ return [t,null] } }));
   Z.innerHTML=parts.map(([t,E])=>`<div class="carte"><h2>${t}</h2>${E===null?`<p class="mut">Dossier introuvable.</p>`:E.length?E.map(e=>`<div class="lig"><span>📄 ${esc(e.name)}</span><a href="#" data-ouv="${esc(e.path_lower)}">ouvrir</a></div>`).join(""):`<p class="mut">Aucun document.</p>`}</div>`).join("");
   $$("[data-ouv]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouv}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
+/* aperçus manquants (photos prises avant la 1.4 ou déposées directement dans Dropbox) : créés à partir des miniatures de Dropbox, 25 par 25 */
+const APX={encours:new Set()};
+async function synchroApercus(dir,E){ if(DEMO||!navigator.onLine||APX.encours.has(dir)) return; APX.encours.add(dir);
+  try{ const rel=String(dir).replace(/^\/GMJ Group/i,""), adir=`${APP.base}/_apercus${rel}`; let deja=new Set();
+    try{ (await listerDossier(adir)).forEach(e=>deja.add(String(e.name).toLowerCase())) }catch(e){ if(e.status!==409) throw e }
+    const manq=E.filter(e=>!deja.has((e.name+".mini.txt").toLowerCase())||!deja.has((e.name+".grand.txt").toLowerCase()));
+    for(let i=0;i<manq.length;i+=25){ const L=manq.slice(i,i+25);
+      for(const [k,taille] of [["mini","w480h320"],["grand","w2048h1536"]]){
+        const r=await api("files/get_thumbnail_batch",{entries:L.map(e=>({path:e.path_lower,format:"jpeg",size:taille,mode:"fitone_bestfit"}))},{rpcContenu:true});
+        for(let j=0;j<r.entries.length;j++){ const x=r.entries[j]; if(x[".tag"]!=="success") continue; const nom=L[j].name;
+          try{ await ecrireFichier(`${adir}/${nom}.${k}.txt`,new Blob(["data:image/jpeg;base64,"+x.thumbnail],{type:"text/plain"}),true) }catch(e){ console.warn(e) } } } } }
+  catch(e){ console.warn("aperçus",e) } finally{ APX.encours.delete(dir) } }
 async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(DEMO){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Les photos du chantier s'affichent ici.</p>`; return }
   if(!navigator.onLine){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Hors ligne.</p>`; return }
   try{ const E=(await listerDossier(`${c.dossier}/${sd.photos||"Photos chantier"}`)).filter(e=>e[".tag"]==="file"&&/\.(jpe?g|png|heic|webp)$/i.test(e.name)).sort((a,b)=>String(b.server_modified).localeCompare(String(a.server_modified))).slice(0,24);
     if(!E.length){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Pas encore de photo.</p>`; return }
+    synchroApercus(`${c.dossier}/${sd.photos||"Photos"}`,(await listerDossier(`${c.dossier}/${sd.photos||"Photos"}`)).filter(e=>e[".tag"]==="file"&&/\.(jpe?g|png|heic|heif|webp)$/i.test(e.name)));
     const r=await api("files/get_thumbnail_batch",{entries:E.map(e=>({path:e.path_lower,format:"jpeg",size:"w256h256"}))},{rpcContenu:true});
     G.innerHTML=r.entries.map((x,i)=>x[".tag"]==="success"?`<img alt="${esc(E[i].name)}" src="data:image/jpeg;base64,${x.thumbnail}" data-ouv="${esc(E[i].path_lower)}">`:"").join("");
     $$("img[data-ouv]",G).forEach(im=>im.onclick=async()=>{ const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:im.dataset.ouv}); if(w) w.location=r.link }catch(e){ if(w) w.close() } }) }
@@ -319,12 +332,15 @@ function rendre(){ const v=VUES.find(x=>x[0]===S.vue)||VUES[0]; LS.set("vue",v[0
   try{ v[2]($("#Z")) }catch(e){ console.error(e); $("#Z").innerHTML=`<div class="carte"><b>Erreur d'affichage</b><p class="mut">${esc(e.message)}</p></div>` } majEtat() }
 function ecranConnexion(msg){ $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
   <p class="mut pt" style="margin-top:12px">Ajoutez ensuite l'application sur l'écran d'accueil : iPhone : bouton Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil ».</p></div>`; $("#cx").onclick=connecter }
-async function demarrer(){ if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
+async function demarrer(){ verifierVersion(); if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
   try{ if(!DEMO){ await retourConnexion(); if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await charger() } else { const em=(DBX.moi&&DBX.moi.email||"").toLowerCase(); S.moi=(S.cfg&&S.cfg.ouvriers||[]).find(o=>String(o.email||"").toLowerCase()===em)||null }
       if(!S.moi){ $("#Z").innerHTML=`<div class="carte"><h2>Compte non reconnu</h2><p>Le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b> n'est pas encore inscrit comme ouvrier dans la plateforme.</p><p class="mut">Demandez au bureau de l'ajouter (Paramètres › Ouvriers), puis rouvrez l'application.</p><button class="btn" id="dx">Se déconnecter</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() }; return } }
     else await charger();
     rendre(); envoyerFile() }
   catch(e){ console.error(e); if(!DBX.tok) return ecranConnexion(e.message); if(S.plan&&S.moi) return rendre(); $("#Z").innerHTML=`<div class="carte"><b>Problème de connexion</b><p class="mut">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>` } }
+/* nouvelle version en ligne : l'application se recharge d'elle-même au retour au premier plan */
+async function verifierVersion(){ try{ const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const v=(await r.text()).trim(); if(v&&v!==APP.version){ let deja=""; try{ deja=sessionStorage.getItem("gmjc_maj")||"" }catch(e){} if(deja===v) return; try{ sessionStorage.setItem("gmjc_maj",v) }catch(e){} toast("Mise à jour de l'application…"); setTimeout(()=>location.replace(location.pathname+"?v="+encodeURIComponent(v)),800) } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&navigator.onLine) verifierVersion() });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!DEMO&&DBX.tok&&navigator.onLine) charger().then(()=>{ if(S.moi) rendre() }).catch(()=>{}) });
 demarrer();
 </script>
