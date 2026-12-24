@@ -75,7 +75,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.3.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.4.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -124,8 +124,11 @@ const fileSuppr=id=>fq("readwrite",s=>s.delete(id));
 let envoiEnCours=false;
 async function envoyerFile(){ if(envoiEnCours||DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true;
   try{ const L=(await fileTout()).sort((a,b)=>a.le.localeCompare(b.le));
-    for(const it of L){ try{ await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:"application/json"}),it.ecraser); await fileSuppr(it.id) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
+    for(const it of L){ try{ const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); if(it.apercu) await apercusEnFile(it,m) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
   finally{ envoiEnCours=false; majEtat() } }
+/* aperçus d'une photo (petit et grand, JPEG en texte) déposés à côté, dans « _App chantier/_apercus » : la plateforme les lit pour afficher les photos */
+async function apercusEnFile(it,m){ const reel=(m&&m.path_display)||it.chemin, rel=String(reel).replace(/^\/GMJ Group/i,""), base=`${APP.base}/_apercus${rel}`;
+  const L=[["mini",it.apercu.mini],["grand",it.apercu.grand]].filter(x=>x[1]); for(const [k,v] of L) await enFile({id:`a:${it.id}:${k}`,le:it.le+"~",chemin:`${base}.${k}.txt`,texte:v,ecraser:true}); if(L.length) setTimeout(envoyerFile,500) }
 async function majEtat(){ let n=0; try{ n=(await fileTout()).length }catch(e){} $("#etat").textContent=DEMO?"démonstration":!navigator.onLine?`hors ligne${n?" · "+n+" à envoyer":""}`:n?`${n} à envoyer…`:"✓ à jour" }
 addEventListener("online",envoyerFile); addEventListener("offline",majEtat); setInterval(envoyerFile,60000);
 
@@ -254,7 +257,7 @@ function vueChantier(Z){ const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(pl
   if(!c){ $("#docs").innerHTML=`<div class="carte mut">Aucun chantier.</div>`; return }
   docsChantier(c,sd); photosChantier(c,sd);
   $("#ph2").onchange=e=>$("#ph").onchange(e);
-  $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${c.dossier}/${sd.photos||"Photos chantier"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false}) }
+  $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${c.dossier}/${sd.photos||"Photos"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false,apercu:await apercus(f)}) }
     toast(DEMO?"Démo : les photos ne sont pas envoyées":`${F.length} photo(s) en cours d'envoi`); if(!DEMO) envoyerFile().then(()=>photosChantier(c,sd,true)) } }
 async function docsChantier(c,sd){ const Z=$("#docs"); const R=[["Plans",sd.plans||"Plans"],["Fiches techniques",sd.fiches||"Fiches techniques"],["Détails techniques",sd.details||"Détails techniques"]];
   if(DEMO){ const D=S.docsDemo[c.uid]||{}; Z.innerHTML=R.map(([t])=>`<div class="carte"><h2>${t}</h2>${(D[t]||[]).map(n=>`<div class="lig"><span>📄 ${esc(n)}</span><span class="mut">ouvrir</span></div>`).join("")||`<p class="mut">Aucun document.</p>`}</div>`).join(""); return }
@@ -272,6 +275,10 @@ async function photosChantier(c,sd,force){ const G=$("#gr"); if(!G) return; if(D
   catch(e){ G.innerHTML=`<p class="mut" style="grid-column:1/-1">Dossier photos introuvable.</p>` } }
 
 /* ---------------- questions au bureau ---------------- */
+/* aperçus pour la plateforme : 320 px et 1280 px (côté le plus long) */
+async function apercus(f){ try{ const u=URL.createObjectURL(f); const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=u });
+  const fait=(px,q)=>{ const k=Math.min(1,px/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",q) };
+  const r={mini:fait(320,.75),grand:fait(1280,.75)}; URL.revokeObjectURL(u); return r }catch(e){ return null } }
 /* miniature 160 px gardée sur le téléphone (affichage hors ligne dans « Mes questions ») */
 async function vignette(f){ try{ const u=URL.createObjectURL(f); const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=u });
   const k=160/Math.max(im.naturalWidth,im.naturalHeight), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*Math.min(1,k))); c.height=Math.max(1,Math.round(im.naturalHeight*Math.min(1,k)));
@@ -295,7 +302,7 @@ function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.pla
     const sd=(S.cfg&&S.cfg.sousDossiers)||{}, dir=c&&c.dossier?`${c.dossier}/${sd.photos||"Photos"}`:`${APP.base}/${S.moi?S.moi.id:"inconnu"}/photos`;
     P.forEach((p,i)=>q.photos.push(`${dir}/${p.f.name||`${id}-${i+1}.jpg`}`));
     q.photo=q.photos[0]||null;
-    if(!DEMO) for(let i=0;i<P.length;i++) await enFile({id:`f:${id}:${i}`,le:q.le,chemin:q.photos[i],blob:P[i].f,ecraser:false});
+    if(!DEMO) for(let i=0;i<P.length;i++) await enFile({id:`f:${id}:${i}`,le:q.le,chemin:q.photos[i],blob:P[i].f,ecraser:false,apercu:await apercus(P[i].f)});
     if(!DEMO) await enFile({id:"q:"+id,le:q.le,chemin:`${APP.base}/${S.moi.id}/questions/${id}.json`,texte:JSON.stringify(q,null,1),ecraser:true});
     q.vigs=P.map(p=>p.v||"");
     S.qs.push(q); LS.set("qs",S.qs); toast(DEMO?"Démo : question non envoyée":"Question envoyée au bureau"); envoyerFile(); rendre() } }
