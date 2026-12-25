@@ -95,7 +95,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.10.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.10.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -258,7 +258,10 @@ function etatDemande(d){ const P=(S.plan&&S.plan.demandesModif||{})[d]||null, L=
 async function demanderModif(d,motif){ const le=new Date().toISOString(); LS.set("dem:"+d,{le,motif}); if(DEMO){ toast(tr("Demande de modification envoyée")); return }
   await enFile({id:"d:"+d,le,chemin:`${APP.base}/${S.moi.id}/demandes/${d}.json`,texte:JSON.stringify({date:d,motif,le,ouvrier:S.moi.id,langue:langue(),app:APP.version},null,1),ecraser:true}); envoyerFile(); toast(tr("Demande de modification envoyée")) }
 /* corrections faites par le bureau (planning.json « corriges ») : elles remplacent la journée sur le téléphone, une seule fois */
-function appliquerCorrections(){ const C=(S.plan&&S.plan.corriges)||{}; for(const [d,c] of Object.entries(C)){ if(!c||!c.bureau) continue; const J=LS.get(jourCle(d),null); if(J&&J.corrigeLe===c.bureau.le) continue;
+/* 1.10.1 : une journée validée par le bureau = la version validée, aussi sur le téléphone (une seule vérité) */
+function appliquerValides(){ const V=(S.plan&&S.plan.validesCont)||{}, sig=x=>JSON.stringify([(x.tranches||[]).map(t=>[t.debut,t.fin,t.chantier,t.poste]),x.prestation||"Travail"]);
+  for(const [d,c] of Object.entries(V)){ const J=LS.get(jourCle(d),null); if(J&&sig(J)===sig(c)) continue; LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.tranches||[],prestation:c.prestation||"Travail",remarque:c.remarque||"",valideLe:c.le,alignePar:"bureau"}) } }
+function appliquerCorrections(){ appliquerValides(); const C=(S.plan&&S.plan.corriges)||{}; for(const [d,c] of Object.entries(C)){ if(!c||!c.bureau) continue; const J=LS.get(jourCle(d),null); if(J&&J.corrigeLe===c.bureau.le) continue;
   LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.supprime?[]:(c.tranches||[]),prestation:c.prestation||"Travail",remarque:c.supprime?"":(c.remarque||""),corrigeLe:c.bureau.le,corrigeBureau:true,supprimeBureau:!!c.supprime,corrigePar:c.bureau.par||""}) } }
 async function positionGPS(){ if(!(S.cfg&&S.cfg.gps)||!navigator.geolocation) return null;
   return new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})) }
