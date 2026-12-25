@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.8",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.9",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -378,7 +378,7 @@ function vueChantier(Z){ S.kCh=kChantiers(); const Tous=S.plan?S.plan.chantiers:
   $("#cs").onchange=e=>{ S.chantier=e.target.value; rendre() };
   $$("[data-ong]",Z).forEach(b=>b.onclick=()=>{ S.chOng=b.dataset.ong; rendre() });
   if(!c){ $("#docs").innerHTML=`<div class="carte mut">Aucun chantier.</div>`; return }
-  docsChantier(c,sd); photosChantier(c,sd);
+  docsChantier(c,sd); photosChantier(c,sd); setTimeout(ecouteDocs,500);
   $("#ph2").onchange=e=>$("#ph").onchange(e);
   $("#ph").onchange=async e=>{ const F=[...e.target.files]; e.target.value=""; if(!F.length) return; for(const f of F){ await enFile({id:"f:"+Date.now()+Math.random(),le:new Date().toISOString(),chemin:`${dosChantier(c)}/${sd.photos||"Photos"}/${f.name||("photo_"+Date.now()+".jpg")}`,blob:f,ecraser:false,apercu:await apercus(f)}) }
     toast(DEMO?"Démo : les photos ne sont pas envoyées":`${F.length} photo(s) en cours d'envoi`); if(!DEMO) envoyerFile().then(()=>photosChantier(c,sd,true)) } }
@@ -516,8 +516,19 @@ async function ecouteBureau(){ if(VEIL.lp||DEMO) return; VEIL.lp=true;
       let j; try{ const r=await fetch("https://notify.dropboxapi.com/2/files/list_folder/longpoll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cursor:VEIL.cur,timeout:90})}); if(!r.ok){ VEIL.cur=null; await dodo(5000); continue } j=await r.json() }catch(e){ await dodo(5000); continue }
       if(j.changes){ VEIL.cur=null; VEIL.rev=null; await rafraichirPlan(); veilleBureau() } if(j.backoff) await dodo(j.backoff*1000) } }
   catch(e){ VEIL.cur=null } finally{ VEIL.lp=false } }
-setInterval(()=>{ veilleBureau(); ecouteBureau() },15000); setTimeout(()=>{ veilleBureau(); ecouteBureau() },3000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ VEIL.cur=null; ecouteBureau() } });
+/* 1.9.9 : onglet Chantier ouvert → écoute instantanée du dossier ouvriers du chantier : un plan ou une photo ajouté, renommé ou supprimé
+   (depuis la plateforme ou Dropbox) s'affiche aussitôt, sans redessiner tout l'écran */
+const DOCW={lp:false,path:null,cur:null};
+async function ecouteDocs(){ if(DOCW.lp||DEMO) return; DOCW.lp=true;
+  try{ while(!document.hidden&&navigator.onLine&&DBX.tok&&S.moi&&S.vue==="chantier"){ const c=chantierDe(S.chantier), path=c?dosChantier(c):""; if(!path) break;
+      if(DOCW.path!==path){ DOCW.path=path; DOCW.cur=null }
+      if(!DOCW.cur){ try{ DOCW.cur=(await api("files/list_folder/get_latest_cursor",{path,recursive:true})).cursor }catch(e){ await dodo(10000); continue } }
+      let j; try{ const r=await fetch("https://notify.dropboxapi.com/2/files/list_folder/longpoll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cursor:DOCW.cur,timeout:30})}); if(!r.ok){ DOCW.cur=null; await dodo(5000); continue } j=await r.json() }catch(e){ await dodo(5000); continue }
+      if(j.changes){ DOCW.cur=null; await dodo(800); const c2=chantierDe(S.chantier); if(S.vue==="chantier"&&c2&&dosChantier(c2)===path){ const sd=(S.cfg&&S.cfg.sousDossiers)||{}; docsChantier(c2,sd); photosChantier(c2,sd,true) } }
+      if(j.backoff) await dodo(j.backoff*1000) } }
+  catch(e){ DOCW.cur=null } finally{ DOCW.lp=false } }
+setInterval(()=>{ veilleBureau(); ecouteBureau(); ecouteDocs() },15000); setTimeout(()=>{ veilleBureau(); ecouteBureau() },3000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ VEIL.cur=null; ecouteBureau(); DOCW.cur=null; if(S.vue==="chantier"){ const c=chantierDe(S.chantier), sd=(S.cfg&&S.cfg.sousDossiers)||{}; if(c&&$("#docs")){ docsChantier(c,sd); photosChantier(c,sd,true) } ecouteDocs() } } });
 demarrer();
 </script>
 </body>
