@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.14",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.15",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -366,7 +366,7 @@ function vueRoute(Z){ const R=S.plan&&S.plan.route; if(!R) return vueRouteAncien
       ${(x.docs||[]).length?`<div class="pt" style="margin-top:4px"><b>Plans et fiches</b>${x.docs.map(dc=>`<div>📄 <a href="#" data-ouvr="${esc(dosChantier(c)+"/"+dc.rel)}">${nomFichierHTML(dc.nom)}</a></div>`).join("")}</div>`:""}
       ${(x.mat||[]).length?`<div class="pt" style="margin-top:8px"><b>📦 Matériaux</b>${x.mat.map(m=>ligneChg(d,c.uid,x,m,false)).join("")}</div>`:""}
       ${(x.mach||[]).length?`<div class="pt" style="margin-top:8px"><b>🚜 Machines et outils</b>${x.mach.map(m=>ligneChg(d,c.uid,x,m,true)).join("")}</div>`:""}
-      ${(x.apres||[]).length?`<div class="pt mut">Ensuite :</div>${x.apres.map(z=>`<div class="pt mut">· <span>${esc(z)}</span></div>`).join("")}`:""}</div>`;
+      </div>`;
   Z.innerHTML=`${J.map(d=>{ const L=R[d]||[]; return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(c=>`<div style="margin-bottom:10px">
       <div><b>${esc(c.numero)} ${esc(c.nom)}</b></div>
       ${c.adresse?`<div class="mut pt">${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></div>`:""}
