@@ -95,7 +95,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.10.4",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.10.5",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -211,16 +211,18 @@ async function fq(mode,fn){ const db=await fdb(); return new Promise((ok,ko)=>{ 
 const enFile=(it)=>fq("readwrite",s=>s.put(it));
 const fileTout=()=>fq("readonly",s=>s.getAll());
 const fileSuppr=id=>fq("readwrite",s=>s.delete(id));
-let envoiEnCours=false;
-async function envoyerFile(){ if(envoiEnCours||DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true;
+/* retire l'élément envoyé seulement s'il n'a pas été remplacé entre-temps (coche faite pendant l'envoi : la nouvelle version doit partir aussi) */
+const fileSupprSi=(id,le)=>fq("readwrite",s=>{ const r=s.get(id); r.onsuccess=()=>{ if(r.result&&r.result.le===le) s.delete(id) }; return null });
+let envoiEnCours=false, envoiRelance=false;
+async function envoyerFile(){ if(envoiEnCours){ envoiRelance=true; return majEtat() } if(DEMO||!navigator.onLine||!DBX.tok) return majEtat(); envoiEnCours=true; envoiRelance=false;
   try{ const L=(await fileTout()).sort((a,b)=>a.le.localeCompare(b.le));
     for(const it of L){ try{
         /* question avec photos : elle part après ses photos, avec le nom réellement donné par Dropbox (deux « image.jpg » → « image (1).jpg ») */
         if(it.qid&&!it.qi&&it.qi!==0){ if(L.some(x=>x.qid===it.qid&&x.qi!=null&&x!==it&&!x.envoye)) continue; try{ const q=JSON.parse(it.texte); if(Array.isArray(q.photos)){ q.photos=q.photos.map((p,i)=>LS.get(`qren:${it.qid}:${i}`,p)); q.photo=q.photos[0]||null; it.texte=JSON.stringify(q,null,1) } }catch(_){} }
-        const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSuppr(it.id); it.envoye=true;
+        const m=await ecrireFichier(it.chemin,it.blob||new Blob([it.texte],{type:it.texte!=null&&it.chemin.endsWith(".txt")?"text/plain":"application/json"}),it.ecraser); await fileSupprSi(it.id,it.le); it.envoye=true;
         if(it.qid&&it.qi!=null&&m&&m.name){ const fin=String(it.chemin).replace(/[^/]*$/,m.name); LS.set(`qren:${it.qid}:${it.qi}`,fin); const Q=S.qs.find(x=>x.id===it.qid); if(Q&&Q.photos){ Q.photos[it.qi]=fin; LS.set("qs",S.qs) } }
         if(it.qid&&!it.qi&&it.qi!==0) Object.keys(localStorage).filter(k=>k.startsWith(`gmjc:qren:${it.qid}:`)).forEach(k=>localStorage.removeItem(k)); if(it.apercu) await apercusEnFile(it,m); else if(it.blob&&m&&m.name) setTimeout(()=>synchroApercus(String(it.chemin).replace(/\/[^/]*$/,""),[{name:m.name,path_lower:m.path_lower}]),1500) }catch(e){ if(!navigator.onLine||e.status>=500||e.status===429||!e.status) break; if(e.status===409&&/conflict/.test(e.txt||"")&&!it.ecraser){ await fileSuppr(it.id); continue } console.error(e); break } } }
-  finally{ envoiEnCours=false; majEtat() } }
+  finally{ envoiEnCours=false; majEtat(); if(envoiRelance){ envoiRelance=false; setTimeout(envoyerFile,50) } } }
 /* aperçus d'une photo (petit et grand, JPEG en texte) déposés à côté, dans « _App chantier/_apercus » : la plateforme les lit pour afficher les photos */
 async function apercusEnFile(it,m){ const canon=m&&m.name?String(it.chemin).replace(/[^/]*$/,m.name):it.chemin, rel=String(canon).replace(/^\/GMJ Group/i,""), base=`${APP.base}/_apercus${rel}`;
   const L=[["mini",it.apercu.mini],["grand",it.apercu.grand]].filter(x=>x[1]); for(const [k,v] of L) await enFile({id:`a:${it.id}:${k}`,le:it.le+"~",chemin:`${base}.${k}.txt`,texte:v,ecraser:true}); if(L.length) setTimeout(envoyerFile,500) }
@@ -384,7 +386,7 @@ const CHG=LS.get("charge")||{};
 const chItems=c=>c?(c.items||Object.fromEntries((c.k||[]).map(k=>[k,null]))):null;
 function chargeOk(d,u,tid,k,pl){ const c=chItems(CHG[d+"|"+u+"|"+tid]); if(c) return k in c; return !!(pl&&pl[k]) }
 function chargeQ(d,u,tid,k,pl){ const c=chItems(CHG[d+"|"+u+"|"+tid]); if(c) return c[k]; return pl&&pl[k]?pl[k].q:null }
-/* 1.10.4 : reste à prendre calculé sur le téléphone, tout de suite : prises des jours précédents connues du bureau + coches faites sur ce téléphone */
+/* 1.10.5 : reste à prendre calculé sur le téléphone, tout de suite : prises des jours précédents connues du bureau + coches faites sur ce téléphone */
 function resteLocal(d,u,x,m){ const H=x.hist||{}, jours=new Set(Object.keys(H)); Object.keys(CHG).forEach(k=>{ const [j,uu,t]=k.split("|"); if(uu===u&&t===x.id&&j<d) jours.add(j) });
   let pris=0, fini=false; jours.forEach(j=>{ if(j>=d) return; const loc=chItems(CHG[j+"|"+u+"|"+x.id]), e={...(H[j]||{}),...(loc||{})}; if(loc) Object.keys(H[j]||{}).forEach(k=>{ if(!(k in loc)) delete e[k] }); if(!(m.k in e)) return; const q=e[m.k]; if(q==null||m.tot==null) fini=true; else pris+=+q||0 });
   if(m.tot==null) return {reste:null,fait:fini}; const reste=fini?0:Math.max(0,Math.round((+m.tot-pris)*1000)/1000); return {reste,fait:fini||reste<=0} }
