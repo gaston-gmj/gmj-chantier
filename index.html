@@ -95,7 +95,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.10.3",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.10.4",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -384,11 +384,15 @@ const CHG=LS.get("charge")||{};
 const chItems=c=>c?(c.items||Object.fromEntries((c.k||[]).map(k=>[k,null]))):null;
 function chargeOk(d,u,tid,k,pl){ const c=chItems(CHG[d+"|"+u+"|"+tid]); if(c) return k in c; return !!(pl&&pl[k]) }
 function chargeQ(d,u,tid,k,pl){ const c=chItems(CHG[d+"|"+u+"|"+tid]); if(c) return c[k]; return pl&&pl[k]?pl[k].q:null }
+/* 1.10.4 : reste à prendre calculé sur le téléphone, tout de suite : prises des jours précédents connues du bureau + coches faites sur ce téléphone */
+function resteLocal(d,u,x,m){ const H=x.hist||{}, jours=new Set(Object.keys(H)); Object.keys(CHG).forEach(k=>{ const [j,uu,t]=k.split("|"); if(uu===u&&t===x.id&&j<d) jours.add(j) });
+  let pris=0, fini=false; jours.forEach(j=>{ if(j>=d) return; const loc=chItems(CHG[j+"|"+u+"|"+x.id]), e={...(H[j]||{}),...(loc||{})}; if(loc) Object.keys(H[j]||{}).forEach(k=>{ if(!(k in loc)) delete e[k] }); if(!(m.k in e)) return; const q=e[m.k]; if(q==null||m.tot==null) fini=true; else pris+=+q||0 });
+  if(m.tot==null) return {reste:null,fait:fini}; const reste=fini?0:Math.max(0,Math.round((+m.tot-pris)*1000)/1000); return {reste,fait:fini||reste<=0} }
 function ligneChg(d,u,x,m,mach){ const id=`${d}|${u}|${x.id}|${m.k}`, nb=v=>v==null?"":String(v).replace(".",",");
   if(m.fait) return `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #EEF1F5;color:#6B7280"><span style="width:22px;text-align:center">✓</span><span><span>${esc(m.des)}</span> · <span>déjà pris</span></span></div>`;
-  const ok=chargeOk(d,u,x.id,m.k,x.charge), q=chargeQ(d,u,x.id,m.k,x.charge), aP=m.reste!=null?m.reste:m.tot;
+  const RL=resteLocal(d,u,x,m); if(RL.fait) return ""; const ok=chargeOk(d,u,x.id,m.k,x.charge), q=chargeQ(d,u,x.id,m.k,x.charge), aP=RL.reste!=null?RL.reste:m.tot;
   return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #EEF1F5"><input type="checkbox" data-chg="${esc(id)}" ${ok?"checked":""} style="width:24px;height:24px;flex:none;margin-top:1px"><span style="flex:1">
-      <span data-des${ok?' style="text-decoration:line-through;color:#6B7280"':""}>${esc(m.des)}</span>${!mach&&aP!=null?` <b>${nb(aP)} ${esc(m.u||"")}</b>${m.reste!=null&&m.tot!=null&&m.reste<m.tot?` <span class="mut">(reste sur ${nb(m.tot)})</span>`:""}`:""}
+      <span data-des${ok?' style="text-decoration:line-through;color:#6B7280"':""}>${esc(m.des)}</span>${!mach&&aP!=null?` <b>${nb(aP)} ${esc(m.u||"")}</b>${RL.reste!=null&&m.tot!=null&&RL.reste<m.tot?` <span class="mut">(reste sur ${nb(m.tot)})</span>`:""}`:""}
       ${mach?(m.prov==="location"?` <span class="pill p-att">Location</span>${m.ou?` <span>${esc(m.ou)}</span>`:""}`:` <span class="pill p-att">Dépôt</span>`):(m.prov?` <span class="pill p-att">${esc({depot:"Dépôt",fournisseur:"Fournisseur",livraison:"Livraison chantier",location:"Location",chantier:"Déjà sur chantier"}[m.prov]||m.prov)}</span>${m.prov==="fournisseur"&&m.ou?` <span>${esc(m.ou)}</span>`:""}`:"")}
       ${m.rem?`<br><span class="mut">${esc(m.rem)}</span>`:""}
       ${!mach&&aP!=null?`<span data-chqz="${esc(id)}" style="display:${ok?"flex":"none"};gap:6px;align-items:center;margin-top:4px"><span class="mut">Pris :</span><input data-chq="${esc(id)}" data-reste="${aP}" inputmode="decimal" value="${esc(nb(q!=null?q:aP))}" style="width:80px;padding:4px 6px"> <span>${esc(m.u||"")}</span></span>`:""}</span></label>` }
@@ -422,8 +426,8 @@ function vueRoute(Z){ const R=(S.plan&&S.plan.route)||null; if(!R) return vueRou
       ${x.pct!=null?`<div class="pt">Déjà fait : <b>${Math.round(x.pct*100)} %</b>${x.q!=null&&x.pct<1?` · reste ≈ ${qte(Math.round(x.q*(1-x.pct)*10)/10,x.u)}`:""}</div>`:""}
       ${x.consigne?`<div class="pt" style="margin-top:4px;background:#FFF6D6;border-radius:6px;padding:4px 6px"><b>Consigne</b> : <span>${esc(x.consigne)}</span></div>`:""}
       ${(x.docs||[]).length?`<div class="pt" style="margin-top:4px"><b>Plans et fiches</b>${x.docs.map(dc=>`<div>📄 <a href="#" data-ouvr="${esc(dosChantier(c)+"/"+dc.rel)}">${nomFichierHTML(dc.nom)}</a></div>`).join("")}</div>`:""}
-      ${(x.mat||[]).length?`<div class="pt" style="margin-top:8px"><b>📦 Matériaux</b>${x.mat.map(m=>ligneChg(d,c.uid,x,m,false)).join("")}</div>`:""}
-      ${(x.mach||[]).length?`<div class="pt" style="margin-top:8px"><b>🚜 Machines et outils</b>${x.mach.map(m=>ligneChg(d,c.uid,x,m,true)).join("")}</div>`:""}
+      ${(()=>{ const M=(x.mat||[]).filter(m=>!resteLocal(d,c.uid,x,m).fait); return M.length?`<div class="pt" style="margin-top:8px"><b>📦 Matériaux</b>${M.map(m=>ligneChg(d,c.uid,x,m,false)).join("")}</div>`:"" })()}
+      ${(()=>{ const M=(x.mach||[]).filter(m=>!resteLocal(d,c.uid,x,m).fait); return M.length?`<div class="pt" style="margin-top:8px"><b>🚜 Machines et outils</b>${M.map(m=>ligneChg(d,c.uid,x,m,true)).join("")}</div>`:"" })()}
       </div>`;
   S.ouv=S.ouv||{}; const moi=(S.moi&&S.moi.nom)||"";
   const passes=[...Array(7)].map((_,i)=>ajJ(a,-7+i)).filter(d=>R[d]||jourDe(d).tranches.length||jourDe(d).prestation!=="Travail"&&LS.get(jourCle(d),null));
@@ -460,8 +464,8 @@ function vueRoute(Z){ const R=(S.plan&&S.plan.route)||null; if(!R) return vueRou
   const envoyerPoste=(d,u,tid)=>{ const items={}; $$("[data-chg]",Z).filter(x=>x.dataset.chg.startsWith(d+"|"+u+"|"+tid+"|")&&x.checked).forEach(x=>{ const k=x.dataset.chg.split("|")[3], qi=Z.querySelector(`[data-chq="${CSS.escape(x.dataset.chg)}"]`);
       let q=null; if(qi){ const v=parseFloat(String(qi.value).replace(",",".")), r=parseFloat(qi.dataset.reste); if(isFinite(v)&&isFinite(r)&&v<r) q=Math.max(0,v) } items[k]=q }); chargeEnvoyer(d,u,tid,items) };
   $$("[data-chg]",Z).forEach(cb=>cb.onchange=()=>{ const [d,u,tid]=cb.dataset.chg.split("|"); const row=cb.closest("label"), sp=row.querySelector("[data-des]"), qz=Z.querySelector(`[data-chqz="${CSS.escape(cb.dataset.chg)}"]`);
-    if(sp) sp.style.cssText=cb.checked?"text-decoration:line-through;color:#6B7280":""; if(qz) qz.style.display=cb.checked?"flex":"none"; envoyerPoste(d,u,tid) });
-  $$("[data-chq]",Z).forEach(qi=>{ qi.onchange=()=>{ const [d,u,tid]=qi.dataset.chq.split("|"); envoyerPoste(d,u,tid) }; qi.onclick=e=>e.stopPropagation() });
+    if(sp) sp.style.cssText=cb.checked?"text-decoration:line-through;color:#6B7280":""; if(qz) qz.style.display=cb.checked?"flex":"none"; envoyerPoste(d,u,tid); setTimeout(rendreDoux,150) });
+  $$("[data-chq]",Z).forEach(qi=>{ qi.onchange=()=>{ const [d,u,tid]=qi.dataset.chq.split("|"); envoyerPoste(d,u,tid); S.aRendre=true }; qi.onclick=e=>e.stopPropagation() });
   $$("[data-ouvr]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouvr}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
 function vueRouteAncienne(Z){ const J=[0,1,2,3].map(i=>ajJ(auj(),i)), M=id=>((S.cfg&&S.cfg.machines)||[]).find(m=>m.id===id);
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}${J.map(d=>{ const L=tachesDuJour(d); return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(({c,t})=>`<div class="lig" style="display:block"><b>${esc(c.numero)} ${esc(c.nom)}</b> · ${esc(t.lib)}<div class="mut pt">${esc(c.adresse||"")}${c.adresse?` · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a>`:""}</div>
@@ -603,7 +607,7 @@ async function rafraichirPlan(){ const {p,nom}=await lirePlan(); if(nom) VEIL.de
 /* 1.9.8 : l'écran ne se redessine que si la publication du bureau a vraiment changé quelque chose (la date seule ne compte pas),
    jamais pendant une saisie, et en gardant la position de l'écran et les parties dépliées */
 const sigPlan=p=>{ if(!p) return ""; const {maj,...r}=p; return JSON.stringify(r) };
-function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||$("#tw")||$("#dmT")||$(".lb"); if(saisie){ S.aRendre=true; return }
+function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox"||$("#tw")||$("#dmT")||$(".lb"); if(saisie){ S.aRendre=true; return }
   if(S.vue==="chantier"){ const k=kChantiers(); if(k===S.kCh) return }
   const y=scrollY, ouv=$$("#Z details").map(d=>d.open); rendre(); $$("#Z details").forEach((d,i)=>{ if(ouv[i]) d.open=true }); scrollTo(0,y); requestAnimationFrame(()=>scrollTo(0,y)) }
 const kChantiers=()=>JSON.stringify(((S.plan&&S.plan.chantiers)||[]).map(c=>[c.uid,c.numero,c.nom,c.adresse,c.dossierOuv,(c.taches||[]).length>0]));
