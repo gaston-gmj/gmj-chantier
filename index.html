@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.7",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.8",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -369,7 +369,7 @@ function vueRouteAncienne(Z){ const J=[0,1,2,3].map(i=>ajJ(auj(),i)), M=id=>((S.
 
 /* ---------------- chantier : documents et photos ---------------- */
 async function listerDossier(p){ let r=await api("files/list_folder",{path:p,limit:500}), E=r.entries; while(r.has_more){ r=await api("files/list_folder/continue",{cursor:r.cursor}); E=E.concat(r.entries) } return E }
-function vueChantier(Z){ const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(planifie); if(!S.chOng) S.chOng=P.length?"plan":"tous"; const Ch=S.chOng==="plan"?P:Tous;
+function vueChantier(Z){ S.kCh=kChantiers(); const Tous=S.plan?S.plan.chantiers:[], P=Tous.filter(planifie); if(!S.chOng) S.chOng=P.length?"plan":"tous"; const Ch=S.chOng==="plan"?P:Tous;
   if(!Ch.some(x=>x.uid===S.chantier)) S.chantier=Ch.length?(tachesDuJour(auj()).find(x=>Ch.includes(x.c))||{c:Ch[0]}).c.uid:null; const c=chantierDe(S.chantier), sd=(S.cfg&&S.cfg.sousDossiers)||{};
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}<div class="chips" style="margin:0 0 10px"><button class="chip" data-ong="plan" aria-pressed="${S.chOng==="plan"}">Mes chantiers planifiés (${P.length})</button><button class="chip" data-ong="tous" aria-pressed="${S.chOng==="tous"}">Tous les chantiers (${Tous.length})</button></div>
   <div class="carte"><label class="f" style="margin:0">Chantier<select id="cs">${Ch.map(x=>`<option value="${esc(x.uid)}" ${x.uid===S.chantier?"selected":""}>${esc(x.numero)} ${esc(x.nom)}</option>`).join("")||`<option>Aucun chantier</option>`}</select></label>${c&&!planifie(c)?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">Pas planifié pour vous</span></p>`:""}${c&&c.adresse?`<p class="mut pt" style="margin:8px 0 0">${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></p>`:""}</div>
@@ -483,7 +483,7 @@ async function demarrer(){ verifierVersion(); majLangue(); document.documentElem
 /* nouvelle version en ligne : l'application se recharge d'elle-même au retour au premier plan */
 async function verifierVersion(){ try{ const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const v=(await r.text()).trim(); if(v&&v!==APP.version){ let deja=""; try{ deja=sessionStorage.getItem("gmjc_maj")||"" }catch(e){} if(deja===v) return; try{ sessionStorage.setItem("gmjc_maj",v) }catch(e){} toast("Mise à jour de l'application…"); setTimeout(()=>location.replace(location.pathname+"?v="+encodeURIComponent(v)),800) } }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&navigator.onLine) verifierVersion() });
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!DEMO&&DBX.tok&&navigator.onLine) charger().then(()=>{ if(S.moi) rendre() }).catch(()=>{}) });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!DEMO&&DBX.tok&&navigator.onLine){ const av=sigPlan(S.plan); charger().then(()=>{ if(S.moi&&sigPlan(S.plan)!==av) rendreDoux() }).catch(()=>{}) } });
 /* mise à jour immédiate : toutes les 15 s (application ouverte), on regarde si le bureau a publié quelque chose (validation, correction, réponse…) ;
    si oui, on recharge — sans redessiner pendant une saisie (le formulaire en cours garde ce qui est tapé) */
 const VEIL={rev:null,t:0,v:0,dernier:null};
@@ -492,8 +492,16 @@ async function lirePlan(){ const dir=`${APP.base}/${S.moi.id}/plan`; let p=null,
   try{ const r=await api("files/list_folder",{path:dir,limit:2000}); const F=(r.entries||[]).filter(e=>e[".tag"]==="file"&&/\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name)); if(F[0]){ nom=F[0].name; p=await lireJson(F[0].path_lower||`${dir}/${F[0].name}`) } }catch(e){}
   let q=null; if(!p||Date.now()-VEIL.t>600000){ VEIL.t=Date.now(); try{ q=await lireJson(`${APP.base}/${S.moi.id}/planning.json`) }catch(e){} }
   if(q&&(!p||String(q.maj||"")>String(p.maj||""))) p=q; return {p,nom} }
-async function rafraichirPlan(){ const {p,nom}=await lirePlan(); if(nom) VEIL.dernier=nom; if(!p) return false; S.plan=p; TRC=null; LS.set("plan",p); appliquerCorrections();
-  const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||$("#tw")||$("#dmT"); if(!saisie&&S.moi) rendre(); return true }
+async function rafraichirPlan(){ const {p,nom}=await lirePlan(); if(nom) VEIL.dernier=nom; if(!p) return false; const neuf=sigPlan(p)!==sigPlan(S.plan); S.plan=p; LS.set("plan",p); if(!neuf) return true; TRC=null; appliquerCorrections();
+  if(S.moi) rendreDoux(); return true }
+/* 1.9.8 : l'écran ne se redessine que si la publication du bureau a vraiment changé quelque chose (la date seule ne compte pas),
+   jamais pendant une saisie, et en gardant la position de l'écran et les parties dépliées */
+const sigPlan=p=>{ if(!p) return ""; const {maj,...r}=p; return JSON.stringify(r) };
+function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||$("#tw")||$("#dmT")||$(".lb"); if(saisie){ S.aRendre=true; return }
+  if(S.vue==="chantier"){ const k=kChantiers(); if(k===S.kCh) return }
+  const y=scrollY, ouv=$$("#Z details").map(d=>d.open); rendre(); $$("#Z details").forEach((d,i)=>{ if(ouv[i]) d.open=true }); scrollTo(0,y); requestAnimationFrame(()=>scrollTo(0,y)) }
+const kChantiers=()=>JSON.stringify(((S.plan&&S.plan.chantiers)||[]).map(c=>[c.uid,c.numero,c.nom,c.adresse,c.dossierOuv,(c.taches||[]).length>0]));
+document.addEventListener("focusout",()=>setTimeout(()=>{ if(S.aRendre&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ S.aRendre=false; rendreDoux() } },300));
 /* secours toutes les 15 s : y a-t-il une publication plus récente ? */
 async function veilleBureau(){ if(document.hidden||DEMO||!DBX.tok||!navigator.onLine||!S.moi) return;
   try{ if(Date.now()-VEIL.v>120000){ VEIL.v=Date.now(); verifierVersion() }
