@@ -82,7 +82,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.9.10",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.9.11",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -121,8 +121,8 @@ const MOTIFS=[
  [/^· (.+)$/,{ro:(m,a)=>"· "+tr(a),it:(m,a)=>"· "+tr(a)}]
 ];
 /* 1.9.7 : feuille de route détaillée */
-Object.assign(DICO.ro,{"Quantité du poste :":"Cantitatea lucrării :","· ce jour ≈":"· azi ≈","Déjà fait :":"Deja făcut :","Consigne":"Instrucțiune","Consigne :":"Instrucțiune :","Consigne du jour":"Instrucțiunea zilei","Plans et fiches":"Planuri și fișe","Description du poste":"Descrierea lucrării","Aussi sur le chantier ce jour":"Tot pe șantier azi","ce jour":"azi","Avant :":"Înainte :","Ensuite :":"Apoi :","Matériaux":"Materiale","Machines":"Utilaje"});
-Object.assign(DICO.it,{"Quantité du poste :":"Quantità della voce :","· ce jour ≈":"· oggi ≈","Déjà fait :":"Già fatto :","Consigne":"Istruzione","Consigne :":"Istruzione :","Consigne du jour":"Istruzione del giorno","Plans et fiches":"Piani e schede","Description du poste":"Descrizione della voce","Aussi sur le chantier ce jour":"Anche in cantiere oggi","ce jour":"oggi","Avant :":"Prima :","Ensuite :":"Poi :","Matériaux":"Materiali","Machines":"Macchine"});
+Object.assign(DICO.ro,{"Quantité du poste :":"Cantitatea lucrării :","· ce jour ≈":"· azi ≈","Déjà fait :":"Deja făcut :","Consigne":"Instrucțiune","Consigne :":"Instrucțiune :","Consigne du jour":"Instrucțiunea zilei","Plans et fiches":"Planuri și fișe","Description du poste":"Descrierea lucrării","Aussi sur le chantier ce jour":"Tot pe șantier azi","ce jour":"azi","À prévoir / à charger":"De pregătit / de încărcat","(cochez ce qui est chargé)":"(bifați ce este încărcat)","Dépôt":"Depozit","Livraison chantier":"Livrare pe șantier","Location":"Închiriere","Déjà sur chantier":"Deja pe șantier","Commandé":"Comandat","Livré":"Livrat","Au dépôt":"La depozit","Avant :":"Înainte :","Ensuite :":"Apoi :","Matériaux":"Materiale","Machines":"Utilaje"});
+Object.assign(DICO.it,{"Quantité du poste :":"Quantità della voce :","· ce jour ≈":"· oggi ≈","Déjà fait :":"Già fatto :","Consigne":"Istruzione","Consigne :":"Istruzione :","Consigne du jour":"Istruzione del giorno","Plans et fiches":"Piani e schede","Description du poste":"Descrizione della voce","Aussi sur le chantier ce jour":"Anche in cantiere oggi","ce jour":"oggi","À prévoir / à charger":"Da preparare / da caricare","(cochez ce qui est chargé)":"(spuntate ciò che è caricato)","Dépôt":"Deposito","Livraison chantier":"Consegna in cantiere","Location":"Noleggio","Déjà sur chantier":"Già in cantiere","Commandé":"Ordinato","Livré":"Consegnato","Au dépôt":"In deposito","Avant :":"Prima :","Ensuite :":"Poi :","Matériaux":"Materiali","Machines":"Macchine"});
 MOTIFS.unshift([/^: ≈ (.+) ce jour$/,{ro:(m,a)=>`: ≈ ${a} azi`,it:(m,a)=>`: ≈ ${a} oggi`}],[/^jour (\d+)\/(\d+)$/,{ro:(m,a,b)=>`ziua ${a}/${b}`,it:(m,a,b)=>`giorno ${a}/${b}`}],[/^· reste ≈ (.+)$/,{ro:(m,a)=>`· rămas ≈ ${a}`,it:(m,a)=>`· resta ≈ ${a}`}],[/^Avant : (.+)$/,{ro:(m,a)=>`Înainte : ${a}`,it:(m,a)=>`Prima : ${a}`}],[/^Ensuite : (.+)$/,{ro:(m,a)=>`Apoi : ${a}`,it:(m,a)=>`Poi : ${a}`}],[/^👷 Équipe : (.+)$/,{ro:(m,a)=>`👷 Echipa : ${a}`,it:(m,a)=>`👷 Squadra : ${a}`}],[/^\(total (.+)\)$/,{ro:(m,a)=>`(total ${a})`,it:(m,a)=>`(totale ${a})`}]);
 function dicoPlateforme(l){ let a={},b={}; try{ const t=(S.plan&&S.plan.trad)||{}; a=(t[l]&&typeof t[l]==="object")?t[l]:(S.plan.langue===l&&!t.ro&&!t.it?t:{}); b=(S.cfg&&S.cfg.trad&&S.cfg.trad[l])||{} }catch(e){} return {...b,...a} }
 /* nom de fichier traduit pour l'affichage (le fichier garde son nom ; l'original reste lisible en petit) */
@@ -338,18 +338,22 @@ function vuePlanning(Z){ const d0=ajJ(auj(),-((new Date().getDay()+6)%7)), N=14,
     ${Ch.flatMap(c=>c.taches.filter(t=>t.fin>=auj()).map(t=>({c,t}))).sort((a,b)=>a.t.deb.localeCompare(b.t.deb)).map(({c,t})=>`<div class="carte"><b>${esc(t.lib)}</b><div class="mut">${esc(c.numero)} ${esc(c.nom)} · ${esc(jourFr(t.deb))} → ${esc(jourFr(t.fin))}</div><div class="pt" style="margin-top:4px">Temps prévu : <b>${t.h?duree(t.h*60):"—"}</b>${t.nb?` à ${t.nb} ouvriers`:""}</div></div>`).join("")}` }
 
 /* ---------------- feuille de route (matériaux et machines à prévoir par jour) ---------------- */
+/* 1.9.11 : liste « à charger » de la feuille de route — cochée par l'ouvrier, envoyée au bureau (et gardée sur le téléphone hors réseau) */
+const CHG=LS.get("charge")||{};
+function chargeOk(d,u,tid,k,pl){ const c=CHG[d+"|"+u+"|"+tid]; if(c) return c.k.includes(k); return !!(pl&&pl[k]) }
+async function chargeEnvoyer(d,u,tid,K){ const le=new Date().toISOString(); CHG[d+"|"+u+"|"+tid]={k:K,le}; LS.set("charge",CHG); if(DEMO) return;
+  await enFile({id:"c:"+d+"|"+u+"|"+tid,le,chemin:`${APP.base}/${S.moi.id}/charge/${d}__${u}__${encodeURIComponent(tid)}.json`,texte:JSON.stringify({j:d,uid:u,tId:tid,k:K,le,ouvrier:S.moi.id},null,1),ecraser:true}); envoyerFile() }
 function vueRoute(Z){ const R=S.plan&&S.plan.route; if(!R) return vueRouteAncienne(Z);
-  const J=[0,1,2,3].map(i=>ajJ(auj(),i)), nb=x=>x==null?"":String(x).replace(".",","), PART={am:"matin",pm:"après-midi"};
+  const J=[0,1,2,3].map(i=>ajJ(auj(),i)), nb=x=>x==null?"":String(x).replace(".",","), PART={am:"matin",pm:"après-midi"}, PROV={depot:"Dépôt",livraison:"Livraison chantier",location:"Location",chantier:"Déjà sur chantier"}, ETAT={commande:"Commandé",livre:"Livré",depot:"Au dépôt"};
   const qte=(x,u)=>x==null?"":`${nb(x)} ${esc(u||"")}`;
-  const poste=(c,x)=>`<div class="lig" style="display:block;border-left:4px solid #1F5FAF;padding-left:8px;margin:8px 0">
+  const poste=(c,x,d)=>`<div class="lig" style="display:block;border-left:4px solid #1F5FAF;padding-left:8px;margin:8px 0">
       <b>${esc(x.code?x.code+" ":"")}<span>${esc(x.lib)}</span></b>${x.part?` <span class="pill p-att">${esc(PART[x.part]||x.part)}</span>`:""}${x.nbJours>1&&x.jourN>0?` <span class="mut pt">jour ${x.jourN}/${x.nbJours}</span>`:""}
       ${x.desc?`<details class="pt" style="margin-top:2px"><summary class="mut">Description du poste</summary><div style="white-space:pre-wrap">${esc(x.desc)}</div></details>`:""}
       ${x.q!=null?`<div class="pt" style="margin-top:4px">Quantité du poste : <b>${qte(x.q,x.u)}</b>${x.nbJours>1&&x.qJour!=null?` · ce jour ≈ <b>${qte(x.qJour,x.u)}</b>`:""}</div>`:""}
       ${x.pct!=null?`<div class="pt">Déjà fait : <b>${Math.round(x.pct*100)} %</b>${x.q!=null&&x.pct<1?` · reste ≈ ${qte(Math.round(x.q*(1-x.pct)*10)/10,x.u)}`:""}</div>`:""}
       ${x.consigne?`<div class="pt" style="margin-top:4px;background:#FFF6D6;border-radius:6px;padding:4px 6px"><b>Consigne</b> : <span>${esc(x.consigne)}</span></div>`:""}
       ${(x.docs||[]).length?`<div class="pt" style="margin-top:4px"><b>Plans et fiches</b>${x.docs.map(dc=>`<div>📄 <a href="#" data-ouvr="${esc(dosChantier(c)+"/"+dc.rel)}">${nomFichierHTML(dc.nom)}</a></div>`).join("")}</div>`:""}
-      ${(x.mat||[]).length?`<div class="pt" style="margin-top:4px"><b>Matériaux</b>${x.mat.map(m=>`<div>• <span>${esc(m.des)}</span> : ${x.nbJours>1?`≈ ${qte(m.jour,m.u)} ce jour <span class="mut">(total ${qte(m.tot,m.u)})</span>`:qte(m.tot,m.u)}</div>`).join("")}</div>`:""}
-      ${(x.mach||[]).length?`<div class="pt" style="margin-top:4px"><b>Machines</b>${x.mach.map(m=>`<div>• <span>${esc(m.des)}</span></div>`).join("")}</div>`:""}
+      ${(x.mat||[]).length||(x.mach||[]).length?`<div class="pt" style="margin-top:6px"><b>À prévoir / à charger</b> <span class="mut">(cochez ce qui est chargé)</span>${[...(x.mat||[]).map(m=>["📦",m]),...(x.mach||[]).map(m=>["🚜",m])].map(([ic,m])=>{ const ok=chargeOk(d,c.uid,x.id,m.k,x.charge); return `<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #EEF1F5"><input type="checkbox" data-chg="${esc(d)}|${esc(c.uid)}|${esc(x.id)}|${esc(m.k)}" ${ok?"checked":""} style="width:22px;height:22px;flex:none;margin-top:1px"><span style="flex:1">${ic} <span${ok?' style="text-decoration:line-through;color:#6B7280"':""}>${esc(m.des)}</span>${m.jour!=null||m.tot!=null?` <b>${x.nbJours>1&&m.jour!=null?`${qte(m.jour,m.u)}`:qte(m.tot,m.u)}</b>${x.nbJours>1&&m.tot!=null?` <span class="mut">(total ${qte(m.tot,m.u)})</span>`:""}`:""}${m.prov?` <span class="pill p-att">${esc(PROV[m.prov]||m.prov)}</span>`:""}${m.etat?` <span class="pill">${esc(ETAT[m.etat]||m.etat)}</span>`:""}${m.rem?`<br><span class="mut">${esc(m.rem)}</span>`:""}</span></label>` }).join("")}</div>`:""}
       ${(x.avant||[]).length?`<div class="pt mut" style="margin-top:4px">Avant :</div>${x.avant.map(z=>`<div class="pt mut">· <span>${esc(z)}</span></div>`).join("")}`:""}
       ${(x.apres||[]).length?`<div class="pt mut">Ensuite :</div>${x.apres.map(z=>`<div class="pt mut">· <span>${esc(z)}</span></div>`).join("")}`:""}</div>`;
   Z.innerHTML=`${J.map(d=>{ const L=R[d]||[]; return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(c=>`<div style="margin-bottom:10px">
@@ -357,9 +361,12 @@ function vueRoute(Z){ const R=S.plan&&S.plan.route; if(!R) return vueRouteAncien
       ${c.adresse?`<div class="mut pt">${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></div>`:""}
       ${(c.equipe||[]).length?`<div class="pt">👷 Équipe : ${c.equipe.map(esc).join(", ")}</div>`:""}
       ${(c.consignes||[]).map(t=>`<div class="pt" style="margin-top:4px;background:#FFF6D6;border-radius:6px;padding:4px 6px"><b>Consigne du jour</b> : <span>${esc(t)}</span></div>`).join("")}
-      ${(c.postes||[]).map(x=>poste(c,x)).join("")}
+      ${(c.postes||[]).map(x=>poste(c,x,d)).join("")}
       ${(c.autres||[]).length?`<div class="pt mut" style="margin-top:6px"><b>Aussi sur le chantier ce jour</b>${c.autres.map(x=>`<div>• ${esc(x.code?x.code+" ":"")}<span>${esc(x.lib)}</span>${x.st?` — 🔧 ${esc(x.st)}`:(x.qui||[]).length?` — ${x.qui.map(esc).join(", ")}`:""}</div>`).join("")}</div>`:""}
     </div>`).join(""):`<p class="mut">Rien de prévu.</p>`}</div>` }).join("")}`;
+  $$("[data-chg]",Z).forEach(cb=>cb.onchange=()=>{ const [d,u,tid]=cb.dataset.chg.split("|");
+    const K=$$("[data-chg]",Z).filter(x=>x.dataset.chg.startsWith(d+"|"+u+"|"+tid+"|")&&x.checked).map(x=>x.dataset.chg.split("|")[3]); chargeEnvoyer(d,u,tid,K);
+    const sp=cb.parentElement.querySelector("span > span"); if(sp) sp.style.cssText=cb.checked?"text-decoration:line-through;color:#6B7280":"" });
   $$("[data-ouvr]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouvr}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
 function vueRouteAncienne(Z){ const J=[0,1,2,3].map(i=>ajJ(auj(),i)), M=id=>((S.cfg&&S.cfg.machines)||[]).find(m=>m.id===id);
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}${J.map(d=>{ const L=tachesDuJour(d); return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(({c,t})=>`<div class="lig" style="display:block"><b>${esc(c.numero)} ${esc(c.nom)}</b> · ${esc(t.lib)}<div class="mut pt">${esc(c.adresse||"")}${c.adresse?` · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a>`:""}</div>
