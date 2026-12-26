@@ -95,7 +95,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.10.6",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.10.7",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -615,7 +615,7 @@ function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SE
 const kChantiers=()=>JSON.stringify(((S.plan&&S.plan.chantiers)||[]).map(c=>[c.uid,c.numero,c.nom,c.adresse,c.dossierOuv,(c.taches||[]).length>0]));
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(S.aRendre&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ S.aRendre=false; rendreDoux() } },300));
 /* secours toutes les 15 s : y a-t-il une publication plus récente ? */
-async function veilleBureau(){ if(document.hidden||DEMO||!DBX.tok||!navigator.onLine||!S.moi) return;
+async function veilleBureau(force){ if(document.hidden||DEMO||!DBX.tok||!navigator.onLine||!S.moi) return; if(!force&&VEIL.lpOk&&Date.now()-VEIL.lpOk<100000&&Date.now()-(VEIL.vb||0)<120000) return; VEIL.vb=Date.now();
   try{ if(Date.now()-VEIL.v>120000){ VEIL.v=Date.now(); verifierVersion() }
     let r=null; try{ const L=await api("files/list_folder",{path:`${APP.base}/${S.moi.id}/plan`,limit:2000}); const F=(L.entries||[]).filter(e=>e[".tag"]==="file").map(e=>e.name).sort(); r=F[F.length-1]||null }catch(e){}
     if(!r){ const m=await api("files/get_metadata",{path:`${APP.base}/${S.moi.id}/planning.json`}); r=m&&(m.rev||m.server_modified) }
@@ -626,7 +626,7 @@ async function ecouteBureau(){ if(VEIL.lp||DEMO) return; VEIL.lp=true;
   try{ while(!document.hidden&&navigator.onLine&&DBX.tok&&S.moi){
       if(!VEIL.cur){ let r; try{ r=await api("files/list_folder/get_latest_cursor",{path:`${APP.base}/${S.moi.id}/plan`,recursive:false}) }catch(e){ r=await api("files/list_folder/get_latest_cursor",{path:`${APP.base}/${S.moi.id}`,recursive:false}) } VEIL.cur=r.cursor }
       let j; try{ const r=await fetch("https://notify.dropboxapi.com/2/files/list_folder/longpoll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cursor:VEIL.cur,timeout:90})}); if(!r.ok){ VEIL.cur=null; await dodo(5000); continue } j=await r.json() }catch(e){ await dodo(5000); continue }
-      if(j.changes){ VEIL.cur=null; VEIL.rev=null; await rafraichirPlan(); veilleBureau() } if(j.backoff) await dodo(j.backoff*1000) } }
+      if(j.changes){ VEIL.cur=null; try{ VEIL.cur=(await api("files/list_folder/get_latest_cursor",{path:`${APP.base}/${S.moi.id}/plan`,recursive:false})).cursor }catch(e){} VEIL.rev=null; VEIL.lpOk=Date.now(); await rafraichirPlan(); veilleBureau(true) } else VEIL.lpOk=Date.now(); if(j.backoff) await dodo(j.backoff*1000) } }
   catch(e){ VEIL.cur=null } finally{ VEIL.lp=false } }
 /* 1.9.9 : onglet Chantier ouvert → écoute instantanée du dossier ouvriers du chantier : un plan ou une photo ajouté, renommé ou supprimé
    (depuis la plateforme ou Dropbox) s'affiche aussitôt, sans redessiner tout l'écran */
