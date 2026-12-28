@@ -103,7 +103,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.11.1",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.11.2",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -281,6 +281,8 @@ function netJour(J){ const b=minutesBrutes(J), m=(S.cfg&&+S.cfg.midi)||30; retur
 /* journée validée par le bureau = verrouillée ; l'ouvrier peut demander une modification (le bureau l'accepte ou la refuse) */
 /* journée annulée (grisée) par le bureau : heures retirées et pointage impossible jusqu'à ce que le bureau la rouvre */
 function annulee(d){ return !!(S.plan&&S.plan.annules&&S.plan.annules[d]) }
+/* motif choisi par le bureau (intempérie, chômage économique, jour férié, repos compensatoire, vacances annuelles) */
+const motifAnn=d=>String(((S.plan&&S.plan.annules||{})[d]||{}).motif||"");
 const bloquee=d=>valide(d)||annulee(d);
 function valide(d){ return !!(S.plan&&Array.isArray(S.plan.valides)&&S.plan.valides.includes(d)) }
 /* planning du bureau : créneaux horaires et absences prévues */
@@ -320,7 +322,7 @@ function vueJour(Z){ const d=S.jourVu||auj(), J=jourDe(d), bloque=bloquee(d), pr
   <div class="carte"><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" data-j="-1" aria-label="Jour précédent">‹</button><h2 style="flex:1;text-align:center;margin:0">${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2><button class="btn sm" data-j="1" aria-label="Jour suivant" ${d>=auj()?"disabled":""}>›</button></div>
     ${J.corrigeBureau?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">Corrigée par le bureau${J.corrigePar?" ("+esc(J.corrigePar)+")":""}</span> Les heures ci-dessous sont celles corrigées par le bureau.</p>`:""}</div>
   ${(()=>{ const D=etatDemande(d), vi=(S.plan&&S.plan.validesInfo||{})[d];
-    if(bloque){ return `<div class="carte" style="border-left:4px solid ${annulee(d)?"#8A929C":"#1F7A4D"}">${annulee(d)?`<p style="margin:0"><b>⛔ Journée annulée par le bureau</b></p><p class="mut pt" style="margin:6px 0 0">Vous ne pouvez pas pointer ce jour-là. Si c'est une erreur, demandez une modification au bureau.</p>`:`<p style="margin:0">🔒 <b>Journée validée par le bureau</b> ${vi?`<span class="mut pt" data-notr>(${esc(vi.par||"")}, ${esc(jourFr(String(vi.le).slice(0,10)))})</span>`:""}</p><p class="mut pt" style="margin:6px 0 0">Vous ne pouvez plus la modifier. Si une erreur doit être corrigée, demandez une modification au bureau.</p>`}
+    if(bloque){ return `<div class="carte" style="border-left:4px solid ${annulee(d)?"#8A929C":"#1F7A4D"}">${annulee(d)?`<p style="margin:0"><b>⛔ Journée annulée par le bureau</b></p>${motifAnn(d)?`<p style="margin:4px 0 0;font-size:1.1em"><b>${esc(motifAnn(d))}</b></p>`:""}<p class="mut pt" style="margin:6px 0 0">Vous ne pouvez pas pointer ce jour-là. Si c'est une erreur, demandez une modification au bureau.</p>`:`<p style="margin:0">🔒 <b>Journée validée par le bureau</b> ${vi?`<span class="mut pt" data-notr>(${esc(vi.par||"")}, ${esc(jourFr(String(vi.le).slice(0,10)))})</span>`:""}</p><p class="mut pt" style="margin:6px 0 0">Vous ne pouvez plus la modifier. Si une erreur doit être corrigée, demandez une modification au bureau.</p>`}
       ${D&&D.statut==="envoyee"||D&&D.statut==="attente"?`<p class="pt" style="margin:8px 0 0"><span class="pill p-att">Demande envoyée au bureau : en attente de réponse.</span></p>`:""}
       ${D&&D.statut==="refusee"?`<p class="pt" style="margin:8px 0 0"><span class="pill p-err">Votre demande a été refusée.</span></p>${D.reponse?`<p class="pt" style="margin:4px 0 0"><b>Réponse du bureau :</b> <span>${esc(D.reponse)}</span></p>`:""}`:""}
       ${!D||D.statut==="refusee"||D.statut==="acceptee"?`<div id="dmF" style="margin-top:10px"><button class="btn" id="dmB">${D&&D.statut==="refusee"?"Envoyer une nouvelle demande":"Demander une modification"}</button></div>`:""}</div>` }
@@ -566,7 +568,7 @@ function vueRoute(Z){ const R=(S.plan&&S.plan.route)||null; if(!R) return vueRou
   const couleur=n=>{ const P=["#1F5FAF","#C2410C","#15803D","#7C3AED","#B91C1C","#0E7490","#A16207","#BE185D"]; let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))>>>0; return P[h%P.length] };
   const carteJour=d=>{ const L=R[d]||[], J=jourDe(d), passe=d<=a, abs=J.prestation&&J.prestation!=="Travail", NJ=netJour(J), bloque=bloquee(d);
     return `<div class="carte jr" id="jr-${d}"><div class="jh"><h2>${d===a?"Aujourd'hui":esc(jourFr(d))}</h2>${passe&&!abs&&NJ.brut?`<span class="hchip" title="Total de la journée">⏱ ${duree(NJ.net)}</span>`:""}${annulee(d)?"":bloque?` <span title="Validée par le bureau">🔒</span>`:""}</div>
-      ${annulee(d)?`<p class="pt" style="margin:0 0 6px"><span class="pill" style="background:#E6E8EB;color:#5F6772">⛔ Annulée par le bureau</span></p>`:""}
+      ${annulee(d)?`<p class="pt" style="margin:0 0 6px"><span class="pill" style="background:#E6E8EB;color:#5F6772">⛔ Annulée par le bureau</span>${motifAnn(d)?` <span class="pill" style="background:#E6E8EB;color:#3F4650"><b>${esc(motifAnn(d))}</b></span>`:""}</p>`:""}
       ${passe&&NJ.midi&&!abs?`<p class="mut pt" style="margin:-4px 0 4px">dont − ${NJ.midi} min de midi</p>`:""}
       ${passe&&!abs?[...new Set(J.tranches.filter(t=>t.par).map(t=>t.parNom||nomCol(t.par)))].map(n=>`<div class="pt" style="margin:0 0 4px">👤 Pointé par ${esc(n)}</div>`).join("")+htmlPasCompte(J):""}
       ${abs?`<div style="background:#EDE6FA;border-radius:8px;padding:8px 10px;margin:4px 0"><b>${esc(J.prestation)}</b>${J.remarque?` <span class="mut">· <span>${esc(J.remarque)}</span></span>`:""}${bloque?"":`<button class="btn sm" data-absx="${d}" style="margin:6px 0 0">Annuler l'absence</button>`}</div>`:""}
