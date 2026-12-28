@@ -98,11 +98,12 @@ a{color:var(--acc)}
      config.json                         ← plateforme : machines, types de prestation, sous-dossiers, GPS, ouvriers (id, nom, email)
      <ouvrier>/planning.json             ← plateforme : chantiers, tâches, feuille de route, jours validés, réponses
      <ouvrier>/pointages/<date>.json     → application : la journée (tranches par chantier, machines, prestation, GPS au pointage)
+     <ouvrier>/pour/<date>_<id>.json     → application : heures pointées pour cet ouvrier par un collègue
      <ouvrier>/questions/<id>.json       → application : questions au bureau
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.10.9",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.11.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -158,6 +159,19 @@ function dicoPlateforme(l){ let a={},b={}; try{ const t=(S.plan&&S.plan.trad)||{
 function nomFichierHTML(n){ const m=String(n).match(/^(.*?)(\.[a-z0-9]{1,5})?$/i), base=m[1], ext=m[2]||"", l=langue(); if(l==="fr") return esc(n);
   const t=(DICO[l]||{})[base]||dicoPlateforme(l)[base]; return t&&t!==base?`<span data-notr>${esc(t+ext)}<br><span class="mut pt">${esc(n)}</span></span>`:`<span data-notr>${esc(n)}</span>` }
 let TRC=null; function trCles(l){ const D=dicoPlateforme(l), k=Object.keys(D).filter(x=>x.length>=8).sort((a,b)=>b.length-a.length); return TRC={l,D,k,sig:k.length+"|"+Object.keys(D).length} }
+/* 1.11.0 : pointer aussi pour un collègue */
+Object.assign(DICO.ro,{"👥 Pointer aussi pour": "👥 Pontează și pentru", "Touchez les collègues qui ont travaillé avec vous. Leurs heures arrivent sur leur téléphone.": "Atingeți colegii care au lucrat cu dumneavoastră. Orele lor ajung pe telefonul lor.", "✓ Toute l'équipe": "✓ Toată echipa", "Autres collègues": "Alți colegi", "＋ Autre collègue": "＋ Alt coleg", "Autres heures": "Alte ore", "Mêmes heures que moi": "Aceleași ore ca mine", "Mêmes heures que vous": "Aceleași ore ca dumneavoastră", "vérification…": "se verifică…", "pas de réseau : sera vérifié à l'envoi": "fără conexiune : se va verifica la trimitere", "✓ possible": "✓ posibil", "a corrigé ses heures : elles ne changeront pas": "și-a corectat orele : nu se vor schimba", "a retiré ces heures : elles ne reviendront pas": "a retras aceste ore : nu vor reveni", "journée corrigée par le bureau : le bureau devra confirmer": "zi corectată de birou : biroul va trebui să confirme", "journée déjà validée par le bureau": "zi deja validată de birou", "⚠ Pas compté": "⚠ Nu este luat în calcul", "La journée est déjà validée par le bureau.": "Ziua este deja validată de birou.", "Cette journée est notée non travaillée.": "Această zi este notată ca nelucrată."});
+Object.assign(DICO.it,{"👥 Pointer aussi pour": "👥 Timbra anche per", "Touchez les collègues qui ont travaillé avec vous. Leurs heures arrivent sur leur téléphone.": "Tocchi i colleghi che hanno lavorato con lei. Le loro ore arrivano sul loro telefono.", "✓ Toute l'équipe": "✓ Tutta la squadra", "Autres collègues": "Altri colleghi", "＋ Autre collègue": "＋ Altro collega", "Autres heures": "Altre ore", "Mêmes heures que moi": "Le mie stesse ore", "Mêmes heures que vous": "Le sue stesse ore", "vérification…": "verifica in corso…", "pas de réseau : sera vérifié à l'envoi": "nessuna connessione : sarà verificato all'invio", "✓ possible": "✓ possibile", "a corrigé ses heures : elles ne changeront pas": "ha corretto le sue ore : non cambieranno", "a retiré ces heures : elles ne reviendront pas": "ha tolto queste ore : non torneranno", "journée corrigée par le bureau : le bureau devra confirmer": "giornata corretta dall'ufficio : l'ufficio dovrà confermare", "journée déjà validée par le bureau": "giornata già convalidata dall'ufficio", "⚠ Pas compté": "⚠ Non conteggiato", "La journée est déjà validée par le bureau.": "La giornata è già convalidata dall'ufficio.", "Cette journée est notée non travaillée.": "Questa giornata è segnata come non lavorata."});
+MOTIFS.unshift([/^👤 Pointé par (.+)$/,{ro:(m,a)=>`👤 Pontat de ${a}`,it:(m,a)=>`👤 Timbrato da ${a}`}],[/^👥 Aussi pour : (.+)$/,{ro:(m,a)=>`👥 Și pentru : ${a}`,it:(m,a)=>`👥 Anche per : ${a}`}],
+ [/^avant : (.+)$/,{ro:(m,a)=>`înainte : ${a}`,it:(m,a)=>`prima : ${a}`}],[/^(.+) a aussi pointé (\S+ – \S+) pour vous\.$/,{ro:(m,a,b)=>`${a} a pontat și ${b} pentru dumneavoastră.`,it:(m,a,b)=>`${a} ha timbrato anche ${b} per lei.`}],
+ [/^Ces heures chevauchent (.*)\.$/,{ro:(m,a)=>`Aceste ore se suprapun cu ${a}.`,it:(m,a)=>`Queste ore si sovrappongono a ${a}.`}],
+ [/^noté : (.+?)( \((?:matin|après-midi)\))?$/,{ro:(m,a,b)=>`notat : ${tr(a)}${b?(b.includes("matin")?" (dimineața)":" (după-amiaza)"):""}`,it:(m,a,b)=>`segnato : ${tr(a)}${b?(b.includes("matin")?" (mattina)":" (pomeriggio)"):""}`}],
+ [/^a déjà pointé (.+)$/,{ro:(m,a)=>`a pontat deja ${a}`,it:(m,a)=>`ha già timbrato ${a}`}],
+ [/^(.+) : indiquez l'heure de début et de fin$/,{ro:(m,a)=>`${a} : indicați ora de început și de sfârșit`,it:(m,a)=>`${a} : indichi l'ora di inizio e di fine`}],[/^(.+) : la fin doit être après le début$/,{ro:(m,a)=>`${a} : sfârșitul trebuie să fie după început`,it:(m,a)=>`${a} : la fine deve essere dopo l'inizio`}],
+ [/^(.+) : la fin ne peut pas être dans le futur$/,{ro:(m,a)=>`${a} : sfârșitul nu poate fi în viitor`,it:(m,a)=>`${a} : la fine non può essere nel futuro`}],
+ [/^(.+) : (journée déjà validée par le bureau|noté : .+|a déjà pointé .+)$/,{ro:(m,a,b)=>a+" : "+tr(b),it:(m,a,b)=>a+" : "+tr(b)}],
+ [/^Supprimer aussi pour (.+) \?$/,{ro:(m,a)=>`Ștergeți și pentru ${a} ?`,it:(m,a)=>`Eliminare anche per ${a} ?`}],
+ [/^Tranche (.+?) enregistrée · aussi pour (.+)$/,{ro:(m,a,b)=>`Interval ${a} salvat · și pentru ${b}`,it:(m,a,b)=>`Fascia oraria ${a} salvata · anche per ${b}`}]);
 function tr(s){ const l=langue(); if(l==="fr"||!s) return s; const t=String(s), c=t.trim(); if(!c) return s; const pre=t.slice(0,t.indexOf(c)), suf=t.slice(t.indexOf(c)+c.length);
   const U=(DICO[l]||{})[c]; if(U!=null) return pre+U+suf;
   for(const [re,f] of MOTIFS){ const m=c.match(re); if(m){ const r=f[l]; if(r) return pre+r(...m)+suf } }
@@ -239,7 +253,7 @@ addEventListener("online",envoyerFile); addEventListener("offline",majEtat); set
 /* ---------------- données ---------------- */
 const S={vue:LS.get("vue","route"),cfg:LS.get("cfg",null),plan:LS.get("plan",null),moi:null,chantier:null,docs:{},photos:{},qs:LS.get("qs",[])};
 function demoDonnees(){ const a=auj();
-  S.cfg={machines:[{id:"m1",nom:"Camionnette 1"},{id:"m2",nom:"Camion 6x4"},{id:"m3",nom:"Dumper 3 t"},{id:"m4",nom:"Nacelle 12 m"},{id:"m5",nom:"Grue remorque"}],prestations:["Travail","Congé","Maladie","Jour férié","Intempérie","Petit chômage","Formation","Récupération"],gps:true,midi:30};
+  S.cfg={machines:[{id:"m1",nom:"Camionnette 1"},{id:"m2",nom:"Camion 6x4"},{id:"m3",nom:"Dumper 3 t"},{id:"m4",nom:"Nacelle 12 m"},{id:"m5",nom:"Grue remorque"}],prestations:["Travail","Congé","Maladie","Jour férié","Intempérie","Petit chômage","Formation","Récupération"],gps:true,midi:30,collegues:[{id:"o1",nom:"Kevin (démo)"},{id:"o2",nom:"Marc (démo)"},{id:"o3",nom:"Ion (démo)"}]};
   S.moi={id:"o1",nom:"Kevin (démo)"};
   S.plan={maj:new Date().toISOString(),chantiers:[
     {uid:"u57",numero:"00057",nom:"Vermeulen",adresse:"Rue du Moulin 12, 4280 Hannut",kmDepot:18,postes:[{id:"p1",code:"02.1",lib:"Terrassement fosse piscine"},{id:"p2",code:"03.2",lib:"Maçonnerie bloc béton 14 local technique"},{id:"p3",code:"03.4",lib:"Coffrage et bétonnage escalier piscine"},{id:"p4",code:"05.1",lib:"Remblai et compactage"}],taches:[{id:"t1",poste:"p2",lib:"Maçonnerie local technique",deb:ajJ(a,-1),fin:ajJ(a,1),h:24,mat:[{des:"Bloc béton creux 14 cm",q:120,u:"pc"},{des:"Mortier prêt à l'emploi 25 kg",q:10,u:"sac"}],mach:["m3"]},{id:"t2",poste:"p3",lib:"Coffrage escalier piscine",deb:ajJ(a,2),fin:ajJ(a,4),h:20,mat:[{des:"Panneau coffrage 3 plis 27 mm",q:6,u:"pc"},{des:"Chevron 63x75 4 m",q:10,u:"pc"}],mach:["m2"]}]},
@@ -249,7 +263,7 @@ function demoDonnees(){ const a=auj();
 async function charger(){ if(DEMO){ demoDonnees(); return }
   try{ const c=await lireJson(APP.base+"/config.json"); if(c){ S.cfg=c; TRC=null; LS.set("cfg",c) } }catch(e){ console.warn(e) }
   S.moi=quiSuisJe();
-  if(S.moi){ try{ VEIL.t=0; const {p,nom}=await lirePlan(); if(nom) VEIL.dernier=nom; if(p){ S.plan=p; TRC=null; LS.set("plan",p); appliquerCorrections() } }catch(e){ console.warn(e) } } }
+  if(S.moi){ try{ VEIL.t=0; const {p,nom}=await lirePlan(); if(nom) VEIL.dernier=nom; if(p){ S.plan=p; TRC=null; LS.set("plan",p); appliquerCorrections() } }catch(e){ console.warn(e) } try{ await lirePour(); integrerPour() }catch(e){ console.warn(e) } } }
 
 /* ---------------- pointage du jour ---------------- */
 const jourCle=d=>"jour:"+d;
@@ -276,10 +290,10 @@ async function demanderModif(d,motif){ const le=new Date().toISOString(); LS.set
 function appliquerValides(){ const V=(S.plan&&S.plan.validesCont)||{}, sig=x=>JSON.stringify([(x.tranches||[]).map(t=>[t.debut,t.fin,t.chantier,t.poste]),x.prestation||"Travail"]);
   for(const [d,c] of Object.entries(V)){ const J=LS.get(jourCle(d),null); if(J&&sig(J)===sig(c)) continue; LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.tranches||[],prestation:c.prestation||"Travail",remarque:c.remarque||"",valideLe:c.le,alignePar:"bureau"}) } }
 function appliquerCorrections(){ appliquerValides(); const C=(S.plan&&S.plan.corriges)||{}; for(const [d,c] of Object.entries(C)){ if(!c||!c.bureau) continue; const J=LS.get(jourCle(d),null); if(J&&J.corrigeLe===c.bureau.le) continue;
-  LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.supprime?[]:(c.tranches||[]),prestation:c.prestation||"Travail",remarque:c.supprime?"":(c.remarque||""),corrigeLe:c.bureau.le,corrigeBureau:!c.supprime,supprimeBureau:false,corrigePar:c.bureau.par||"",...(c.supprime?{corrections:[],machines:[]}:{})}); if(c.supprime) LS.set("dem:"+d,null) } }
+  LS.set(jourCle(d),{...(J||{}),date:d,tranches:c.supprime?[]:(c.tranches||[]),prestation:c.prestation||"Travail",remarque:c.supprime?"":(c.remarque||""),corrigeLe:c.bureau.le,corrigeBureau:!c.supprime,supprimeBureau:false,corrigePar:c.bureau.par||"",...(c.supprime?{corrections:[],machines:[]}:{})}); if(c.supprime) LS.set("dem:"+d,null) } integrerPour() }
 async function positionGPS(){ if(!(S.cfg&&S.cfg.gps)||!navigator.geolocation) return null;
   return new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})) }
-async function sauverJour(J){ if(valide(J.date)){ toast(tr("Cette journée est validée par le bureau : demandez une modification.")); return } if(J.corrigeBureau){ J.corrigeBureau=false; J.supprimeBureau=false; J.modifApresCorrection=true } J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
+async function sauverJour(J){ if(valide(J.date)){ toast(tr("Cette journée est validée par le bureau : demandez une modification.")); return } if(J.corrigeBureau){ J.corrigeBureau=false; J.supprimeBureau=false; J.modifApresCorrection=true } mettrePour(J); J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
   if(DEMO) return; await enFile({id:"p:"+J.date,le:J.maj,chemin:`${APP.base}/${S.moi.id}/pointages/${J.date}.json`,texte:JSON.stringify(J,null,1),ecraser:true}); envoyerFile() }
 const planifie=c=>(c.taches||[]).length>0;
 /* dossier du chantier visible par les ouvriers (« Dossiers ouvriers/00021_SIMONS ») : jamais le dossier client */
@@ -313,10 +327,11 @@ function vueJour(Z){ const d=S.jourVu||auj(), J=jourDe(d), bloque=valide(d), pre
   <div class="carte"><h2>Ma journée</h2>
     <label class="f">Type de journée<select id="prest" ${bloque?"disabled":""}>${((S.cfg&&S.cfg.prestations)||["Travail"]).map(p=>`<option ${J.prestation===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
     ${J.prestation==="Travail"?`
-    ${J.tranches.length?J.tranches.map((t,i)=>{ const c=chantierDe(t.chantier), p=posteDe(c,t.poste); return `<div class="lig"><div style="min-width:0"><b>${esc(t.debut)} – ${esc(t.fin)}</b> <span class="mut">(${duree(enMin(t.fin)-enMin(t.debut))})</span><div class="pt"><b>${esc(c?c.numero+" "+c.nom:t.numero||"")}</b></div><div class="mut pt">${p?esc((p.code?p.code+" ":"")+p.lib):esc(t.posteLib||"poste non précisé")}</div>${(t.machines||[]).length?`<div class="mut pt">🚜 ${t.machines.map(id=>esc(nomMach(id))).join(", ")}</div>`:""}</div>${bloque?"":`<button class="btn sm" data-tr="${i}">Modifier</button>`}</div>` }).join(""):`<p class="mut">Aucune tranche pointée.</p>`}
+    ${J.tranches.length?J.tranches.map((t,i)=>{ const c=chantierDe(t.chantier), p=posteDe(c,t.poste); return `<div class="lig"><div style="min-width:0"><b>${esc(t.debut)} – ${esc(t.fin)}</b> <span class="mut">(${duree(enMin(t.fin)-enMin(t.debut))})</span><div class="pt"><b>${esc(c?c.numero+" "+c.nom:t.numero||"")}</b></div><div class="mut pt">${p?esc((p.code?p.code+" ":"")+p.lib):esc(t.posteLib||"poste non précisé")}</div>${(t.machines||[]).length?`<div class="mut pt">🚜 ${t.machines.map(id=>esc(nomMach(id))).join(", ")}</div>`:""}${htmlPar(t)}</div>${bloque?"":`<button class="btn sm" data-tr="${i}">Modifier</button>`}</div>` }).join(""):`<p class="mut">Aucune tranche pointée.</p>`}
+    ${htmlPasCompte(J)}
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><span class="mut">Total ${duree(brut)}${NJ.midi?`<br>− ${midi} min de midi`:""}</span><span class="big">${duree(net)}</span></div>
     ${trou>=midi&&NJ.midi?`<p class="pt" style="margin:6px 0 0"><span class="pill p-att">À vérifier</span> Il y a une interruption de ${duree(trou)} entre deux tranches : les ${midi} min de midi sont déjà déduites automatiquement, ne laissez pas de trou pour le dîner.</p>`:""}
-    ${bloque?"":`<button class="btn pr" id="add">＋ Ajouter une tranche</button>`}`:`<p class="mut">Journée non travaillée : aucune heure à pointer.</p>`}
+    ${bloque?"":`<button class="btn pr" id="add">＋ Ajouter une tranche</button>`}`:`<p class="mut">Journée non travaillée : aucune heure à pointer.</p>${htmlPasCompte(J)}`}
   </div>
   <div class="carte"><h2>Remarque</h2><textarea id="rem" placeholder="Retard de livraison, problème sur chantier…" ${bloque?"disabled":""}>${esc(J.remarque||"")}</textarea></div>`;
   $$("[data-j]",Z).forEach(b=>b.onclick=()=>{ S.jourVu=ajJ(d,+b.dataset.j); if(S.jourVu>auj()) S.jourVu=auj(); rendre() });
@@ -327,6 +342,99 @@ function vueJour(Z){ const d=S.jourVu||auj(), J=jourDe(d), bloque=valide(d), pre
   const ad=$("#add",Z); if(ad) ad.onclick=()=>formTranche(J,-1);
   $$("[data-tr]",Z).forEach(b=>b.onclick=()=>formTranche(J,+b.dataset.tr));
   const rm=$("#rem",Z); rm.onchange=async()=>{ J.remarque=rm.value.trim(); await sauverJour(J); toast("Remarque enregistrée") } }
+
+/* ===== « Pointer aussi pour » : heures pointées par un collègue (même calcul sur le téléphone et dans la plateforme) =====
+   <ouvrier>/pour/<date>_<id>.json : {id,date,le,supprime,par,parNom,pour,tranche} — un fichier par tranche et par collègue, réécrit s'il change.
+   Rien n'est écrasé : une tranche déjà reçue est notée dans J.pourVus {id:le} ; corrigée ou supprimée ensuite par l'ouvrier ou le bureau, elle le reste.
+   Ce qui ne peut pas être compté (chevauchement, journée validée, corrigée ou non travaillée) est rendu dans « att » avec la raison. */
+function pourFusion(J,items,ctx){ ctx=ctx||{}; const M=h=>{ const [a,b]=String(h||"0:0").split(":").map(Number); return a*60+b }, V={...(J.pourVus||{})}, att=[]; let T=(J.tranches||[]).slice();
+  for(const it of (items||[]).filter(x=>x&&x.id&&x.le).sort((a,b)=>String(a.le).localeCompare(String(b.le)))){ if(V[it.id]&&V[it.id]>=it.le) continue;
+    const k=T.findIndex(t=>t.id===it.id), cur=k>=0?T[k]:null; if(cur&&cur.parLe&&cur.parLe>=it.le){ V[it.id]=it.le; continue }
+    if(ctx.ignoreAvant&&it.le<=ctx.ignoreAvant){ V[it.id]=it.le; continue }
+    if(!cur&&(V[it.id]||it.supprime)){ V[it.id]=it.le; continue }                      /* déjà retirée par l'ouvrier ou le bureau */
+    if(cur&&(cur.modifieLe||cur.bureau)){ V[it.id]=it.le; continue }                   /* corrigée depuis : la correction reste */
+    if(ctx.valide||ctx.bureau){ att.push({it,raison:ctx.valide?"valide":"bureau"}); continue }
+    if(it.supprime){ T.splice(k,1); V[it.id]=it.le; continue }
+    if(J.prestation&&J.prestation!=="Travail"){ att.push({it,raison:"absent"}); continue }
+    const t=it.tranche||{}, ch=T.find((x,i)=>i!==k&&M(t.debut)<M(x.fin)&&M(t.fin)>M(x.debut)); if(ch){ att.push({it,raison:"chevauche",avec:ch.debut+" – "+ch.fin}); continue }
+    const nv={...t,id:it.id,par:it.par,parNom:it.parNom,parLe:it.le,parH:t.debut+" – "+t.fin}; if(k>=0) T[k]=nv; else T.push(nv); V[it.id]=it.le }
+  T.sort((a,b)=>String(a.debut).localeCompare(String(b.debut))); return {tranches:T,pourVus:V,att} }
+/* ---------- « Pointer aussi pour » : un ouvrier pointe pour ses collègues ----------
+   Envoi : un fichier par tranche et par collègue dans « <collègue>/pour/ » ; le téléphone du collègue et la plateforme l'intègrent à sa journée.
+   Réception : S.pour {id:pointage reçu}, intégré par integrerPour() ; les corrections du collègue restent toujours les siennes. */
+S.pour=LS.get("pour",{});
+const collegues=()=>{ const c=S.cfg||{}; return (c.collegues&&c.collegues.length?c.collegues:(c.ouvriers||[])).filter(o=>o&&o.id&&o.id!==(S.moi&&S.moi.id)) };
+const nomCol=id=>(collegues().find(o=>o.id===id)||{}).nom||"";
+const quandHM=le=>{ const d=new Date(le||""); return isNaN(d)?"":(iso(d)===auj()?"":d.toLocaleDateString(LOCALE(),{day:"numeric",month:"numeric"})+" ")+hm(d).replace(":"," h ") };
+const pourJour=d=>Object.values(S.pour||{}).filter(it=>it&&it.date===d);
+const ctxPour=(d,J)=>({valide:valide(d),ignoreAvant:J.corrigeLe||""});
+/* intègre dans J ce que des collègues ont pointé ; rend true si quelque chose a changé */
+function mettrePour(J){ const I=pourJour(J.date); if(!I.length) return false; const f=pourFusion(J,I,ctxPour(J.date,J)), av=JSON.stringify([J.tranches,J.pourVus||{}]); J.tranches=f.tranches; J.pourVus=f.pourVus; return JSON.stringify([J.tranches,J.pourVus])!==av }
+function integrerPour(){ let n=0; for(const d of new Set(Object.values(S.pour||{}).map(x=>x.date))){ const J=jourDe(d); if(mettrePour(J)){ LS.set(jourCle(d),J); n++ } } return n }
+async function lirePour(){ if(DEMO||!DBX.tok||!navigator.onLine||!S.moi) return 0; const dir=`${APP.base}/${S.moi.id}/pour`, rev=LS.get("pourRev",{}), lim=ajJ(auj(),-60); let E=[];
+  try{ E=await listerDossier(dir) }catch(e){ if(e.status!==409) throw e; try{ await api("files/create_folder_v2",{path:dir,autorename:false}) }catch(x){} return 0 }
+  let n=0; const F=E.filter(e=>e[".tag"]==="file"&&/^\d{4}-\d\d-\d\d_.+\.json$/.test(e.name)&&e.name.slice(0,10)>=lim), noms=new Set(F.map(e=>e.name));
+  for(const e of F){ if(rev[e.name]===e.rev) continue; const it=await lireJson(e.path_lower); if(it&&it.id&&it.le&&it.date){ S.pour[it.id]=it; n++ } rev[e.name]=e.rev }
+  for(const k of Object.keys(rev)) if(!noms.has(k)) delete rev[k]; for(const [k,it] of Object.entries(S.pour)) if(!it.date||it.date<lim) delete S.pour[k];
+  LS.set("pour",S.pour); LS.set("pourRev",rev); return n }
+async function relirePour(){ try{ await lirePour(); if(integrerPour()&&S.moi) rendreDoux() }catch(e){ console.warn("pour",e) } }
+/* écoute instantanée du dossier « pour » : Dropbox prévient dès qu'un collègue pointe pour moi */
+const POURW={lp:false,cur:null};
+async function ecoutePour(){ if(POURW.lp||DEMO) return; POURW.lp=true;
+  try{ while(!document.hidden&&navigator.onLine&&DBX.tok&&S.moi){
+      if(!POURW.cur){ try{ POURW.cur=(await api("files/list_folder/get_latest_cursor",{path:`${APP.base}/${S.moi.id}/pour`,recursive:false})).cursor }catch(e){ if(e.status===409) await lirePour(); await dodo(20000); continue } await relirePour() }
+      let j; try{ const r=await fetch("https://notify.dropboxapi.com/2/files/list_folder/longpoll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cursor:POURW.cur,timeout:90})}); if(!r.ok){ POURW.cur=null; await dodo(5000); continue } j=await r.json() }catch(e){ await dodo(5000); continue }
+      if(j.changes) POURW.cur=null; if(j.backoff) await dodo(j.backoff*1000) } }
+  catch(e){ POURW.cur=null } finally{ POURW.lp=false } }
+/* ce que l'on sait de la journée d'un collègue, avant de pointer pour lui : validée, absente, heures déjà pointées. null = pas pu vérifier (pas de réseau) */
+const ETATC={};
+async function etatCollegue(o,d){ if(DEMO) return {tranches:[]}; if(!navigator.onLine||!DBX.tok) return null; const k=o.id+"|"+d; if(ETATC[k]&&Date.now()-ETATC[k].t<20000) return ETATC[k].v;
+  try{ const b=`${APP.base}/${o.id}`, liste=async p=>{ try{ return await listerDossier(p) }catch(e){ if(e.status===409) return []; throw e } };
+    const [J0,PL,PO]=await Promise.all([lireJson(`${b}/pointages/${d}.json`),liste(b+"/plan"),liste(b+"/pour")]);
+    const pf=PL.filter(e=>/\.json$/.test(e.name)).sort((x,y)=>y.name.localeCompare(x.name))[0], I=PO.filter(e=>e.name.startsWith(d+"_")&&/\.json$/.test(e.name));
+    const [pl,...items]=await Promise.all([pf?lireJson(pf.path_lower):null,...I.map(e=>lireJson(e.path_lower))]);
+    let J=J0||{date:d,tranches:[],prestation:"Travail"}; const c=(pl&&pl.corriges||{})[d], v=(pl&&pl.validesCont||{})[d], val=!!(pl&&(pl.valides||[]).includes(d)); let ign="";
+    if(c&&c.bureau&&String(c.bureau.le)>=String(J.maj||"")){ J={...J,tranches:c.supprime?[]:(c.tranches||[]),prestation:c.prestation||"Travail"}; ign=c.bureau.le } if(v&&val) J={...J,tranches:v.tranches||[],prestation:v.prestation||"Travail"};
+    const f=pourFusion(J,items.filter(Boolean),{valide:val,ignoreAvant:ign}), ab=(pl&&pl.absences||{})[d]||null;
+    const r={valide:val,prestation:J.prestation||"Travail",absence:ab,tranches:f.tranches,pourVus:f.pourVus,corrige:!!(c&&c.bureau&&!c.supprime)}; ETATC[k]={t:Date.now(),v:r}; return r }catch(e){ console.warn("collègue",e); return null } }
+/* pourquoi on ne peut pas pointer pour ce collègue (texte), ou "" */
+function refusCollegue(e,a,b,tid){ if(!e) return ""; if(e.valide) return "journée déjà validée par le bureau"; if(e.prestation!=="Travail") return `noté : ${e.prestation}`;
+  const A=e.absence; if(A&&(!A.part||A.part==="j")) return `noté : ${A.type}`; if(A&&A.part==="am"&&enMin(a)<720) return `noté : ${A.type} (matin)`; if(A&&A.part==="pm"&&enMin(b)>750) return `noté : ${A.type} (après-midi)`;
+  const x=e.tranches.find(t=>t.id!==tid&&enMin(a)<enMin(t.fin)&&enMin(b)>enMin(t.debut)); return x?`a déjà pointé ${x.debut} – ${x.fin}`:"" }
+const idPour=(t,o)=>`${t.id}_${S.moi.id}`;
+async function envoyerPour(d,t,x,supprime){ const id=idPour(t,x.o), le=new Date().toISOString(), it={id,date:d,le,supprime:!!supprime,par:S.moi.id,parNom:S.moi.nom,pour:x.o,app:APP.version,
+    tranche:{id,debut:x.debut,fin:x.fin,chantier:t.chantier,numero:t.numero,poste:t.poste,posteCode:t.posteCode||"",posteLib:t.posteLib||"",machines:[],saisieLe:le,gps:t.gps||null}};
+  delete ETATC[x.o+"|"+d]; if(DEMO) return; const ch=`${APP.base}/${x.o}/pour/${d}_${id}.json`; await enFile({id:"o:"+x.o+"|"+d+"_"+id,le,chemin:ch,texte:JSON.stringify(it,null,1),ecraser:true}) }
+/* lignes affichées dans la journée */
+const htmlPar=t=>`${t.par?`<div class="pt"><span>👤 Pointé par ${esc(t.parNom||nomCol(t.par))}</span>${t.parLe?` <span class="mut" data-notr>(${esc(quandHM(t.parLe))})</span>`:""}${t.modifieLe&&t.parH&&t.parH!==t.debut+" – "+t.fin?` <span class="mut">avant : ${esc(t.parH)}</span>`:""}</div>`:""}${(t.pour||[]).length?`<div class="pt">👥 Aussi pour : ${t.pour.map(x=>esc(x.nom)).join(", ")}</div>`:""}`;
+function htmlPasCompte(J){ const I=pourJour(J.date); if(!I.length) return ""; const A=pourFusion(J,I,ctxPour(J.date,J)).att.filter(a=>!a.it.supprime); if(!A.length) return "";
+  return A.map(({it,raison,avec})=>`<div class="lig" style="display:block;background:#FDECD8;border-radius:8px;padding:8px 10px;margin:6px 0"><b>⚠ Pas compté</b><div class="pt">${esc(it.parNom)} a aussi pointé ${esc(it.tranche.debut)} – ${esc(it.tranche.fin)} pour vous.</div><div class="pt mut">${raison==="valide"?"La journée est déjà validée par le bureau.":raison==="absent"?"Cette journée est notée non travaillée.":`Ces heures chevauchent ${esc(avec||"")}.`}</div></div>`).join("") }
+/* partie « Pointer aussi pour » du formulaire de pointage. X = [{o,nom,debut,fin,eg}] (eg : mêmes heures que moi) */
+function zonePour(t,d,neuf){ const X=(t.pour||[]).map(p=>({...p,eg:p.debut===t.debut&&p.fin===t.fin,av:JSON.stringify([p.debut,p.fin])})), E={}, Z=()=>$("#tpour"); let tous=false;
+  const chant=()=>$("#tc").value, h=()=>[$("#td").value,$("#tf").value], tid=()=>t.id?idPour(t):"";
+  const duJour=()=>{ const R=((S.plan&&S.plan.route)||{})[d]||[], c=R.find(x=>x.uid===chant()), N=new Set((c&&c.equipe)||[]); return collegues().filter(o=>N.has(o.nom)) };
+  const etatTxt=x=>{ const e=E[x.o]; if(e===undefined) return `<span class="mut">vérification…</span>`; if(e===null) return `<span class="mut">pas de réseau : sera vérifié à l'envoi</span>`; const m=refusCollegue(e,x.debut,x.fin,tid()); if(m) return `<span class="pill p-err">⚠ <span>${esc(m)}</span></span>`;
+    const moi=e.tranches.find(z=>z.id===tid()); if(moi&&(moi.modifieLe||moi.bureau)) return `<span class="pill p-att">a corrigé ses heures : elles ne changeront pas</span>`; if(!moi&&(e.pourVus||{})[tid()]) return `<span class="pill p-att">a retiré ces heures : elles ne reviendront pas</span>`; return e.corrige?`<span class="mut">journée corrigée par le bureau : le bureau devra confirmer</span>`:`<span style="color:#1F6B47">✓ possible</span>` };
+  const verifier=x=>{ if(E[x.o]!==undefined&&E[x.o]!==null) return; etatCollegue({id:x.o},d).then(e=>{ E[x.o]=e; const s=Z()&&Z().querySelector(`[data-pe="${CSS.escape(x.o)}"]`); if(s){ s.innerHTML=etatTxt(x) } }) };
+  const etats=()=>X.forEach(x=>{ const s=Z()&&Z().querySelector(`[data-pe="${CSS.escape(x.o)}"]`); if(s) s.innerHTML=etatTxt(x) });
+  const dessiner=()=>{ const z=Z(); if(!z) return; const C=collegues(); if(!C.length){ z.innerHTML=""; return } const D=duJour(), vus=new Set([...D.map(o=>o.id),...X.map(x=>x.o)]), autres=C.filter(o=>!vus.has(o.id)), aff=[...D,...C.filter(o=>vus.has(o.id)&&!D.includes(o))], chip=o=>`<button type="button" class="chip" data-po="${esc(o.id)}" aria-pressed="${X.some(x=>x.o===o.id)}" data-notr>${esc(o.nom)}</button>`;
+    z.innerHTML=`<div style="border:1px solid var(--bord);border-radius:12px;padding:10px 12px;margin-top:14px"><b>👥 Pointer aussi pour</b><div class="mut pt">Touchez les collègues qui ont travaillé avec vous. Leurs heures arrivent sur leur téléphone.</div>
+      <div class="chips" style="margin-top:8px">${aff.map(chip).join("")}${D.length>1&&D.some(o=>!X.some(x=>x.o===o.id))?`<button type="button" class="chip" id="ptous">✓ Toute l'équipe</button>`:""}</div>
+      ${autres.length?(tous||!aff.length?`${aff.length?`<div class="mut pt" style="margin-top:8px">Autres collègues</div>`:""}<div class="chips" style="margin-top:6px">${autres.map(chip).join("")}</div>`:`<button type="button" class="btn sm" id="pautres" style="margin-top:8px">＋ Autre collègue</button>`):""}
+      ${X.map(x=>`<div style="border-top:1px solid var(--bord);margin-top:10px;padding-top:8px"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><b data-notr>${esc(x.nom)}</b><button type="button" class="btn sm" data-ph="${esc(x.o)}">${x.eg?"Autres heures":"Mêmes heures que moi"}</button></div>
+        ${x.eg?`<div class="mut pt">Mêmes heures que vous</div>`:`<div class="heures" style="margin-top:4px"><label>De<input type="time" step="300" data-pd="${esc(x.o)}" value="${esc(x.debut)}"></label><label>À<input type="time" step="300" data-pf="${esc(x.o)}" value="${esc(x.fin)}"></label></div>`}<div class="pt" data-pe="${esc(x.o)}" style="margin-top:4px">${etatTxt(x)}</div></div>`).join("")}</div>`;
+    const ajout=id=>{ const o=C.find(q=>q.id===id), [a,b]=h(); if(o&&!X.some(x=>x.o===id)) X.push({o:id,nom:o.nom,debut:a,fin:b,eg:true}) };
+    $$("[data-po]",z).forEach(b=>b.onclick=()=>{ const i=X.findIndex(x=>x.o===b.dataset.po); if(i>=0) X.splice(i,1); else ajout(b.dataset.po); dessiner() });
+    const pt=$("#ptous",z); if(pt) pt.onclick=()=>{ D.forEach(o=>ajout(o.id)); dessiner() }; const pa=$("#pautres",z); if(pa) pa.onclick=()=>{ tous=true; dessiner() };
+    $$("[data-ph]",z).forEach(b=>b.onclick=()=>{ const x=X.find(q=>q.o===b.dataset.ph); x.eg=!x.eg; if(x.eg) [x.debut,x.fin]=h(); dessiner() });
+    $$("[data-pd]",z).forEach(i=>i.oninput=()=>{ X.find(q=>q.o===i.dataset.pd).debut=i.value; etats() }); $$("[data-pf]",z).forEach(i=>i.oninput=()=>{ X.find(q=>q.o===i.dataset.pf).fin=i.value; etats() });
+    X.forEach(verifier) };
+  return {X,dessiner,heures(){ const [a,b]=h(); X.forEach(x=>{ if(x.eg){ x.debut=a; x.fin=b } }); etats() },
+    /* contrôle avant d'enregistrer : texte d'erreur, ou "" */
+    async controle(){ const lim=enMin(maintenant5())+10; for(const x of X){ if(!x.debut||!x.fin) return `${x.nom} : indiquez l'heure de début et de fin`; if(enMin(x.fin)<=enMin(x.debut)) return `${x.nom} : la fin doit être après le début`; if(d===auj()&&enMin(x.fin)>lim) return `${x.nom} : la fin ne peut pas être dans le futur`;
+        delete ETATC[x.o+"|"+d]; const e=E[x.o]=await etatCollegue({id:x.o},d), m=refusCollegue(e,x.debut,x.fin,tid()); if(m){ etats(); return `${x.nom} : ${m}` } } return "" },
+    /* envoie ce qui est nouveau ou changé, retire ceux qui ont été décochés */
+    async envoyer(nv,av){ const l=X.map(({o,nom,debut,fin})=>({o,nom,debut,fin})), avant=(av&&av.pour)||[], sig=q=>[q.chantier,q.poste,q.posteLib].join("|"), chg=av&&sig(av)!==sig(nv); for(const x of l){ const p=avant.find(q=>q.o===x.o); if(!p||chg||p.debut!==x.debut||p.fin!==x.fin) await envoyerPour(d,nv,x) } for(const p of avant) if(!l.some(x=>x.o===p.o)) await envoyerPour(d,av,p,true); envoyerFile(); return l } } }
 
 /* ajouter ou modifier une tranche : heures, chantier, poste du dossier, machines */
 function formTranche(J,i,pre){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.plan.chantiers:[], prevus=tachesDuJour(d); scrollTo(0,0);
@@ -344,27 +452,32 @@ function formTranche(J,i,pre){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.
     <label class="f">Poste du dossier<select id="tp">${optPostes(t.chantier)}</select></label>
     <div id="tpa" style="${t.poste==="autre"?"":"display:none"}"><label class="f">Quel travail ?<input id="tpl" value="${esc(t.posteLib||"")}" placeholder="rangement dépôt, réception livraison…"></label></div>
     <label class="f" style="margin-bottom:0">Machines utilisées pendant cette tranche</label><div class="chips">${((S.cfg&&S.cfg.machines)||[]).map(m=>`<button type="button" class="chip" data-m="${esc(m.id)}" aria-pressed="${t.machines.includes(m.id)}">${esc(m.nom)}</button>`).join("")||`<span class="mut">Aucune machine dans les paramètres.</span>`}</div>
+    <div id="tpour"></div>
     ${neuf?"":`<label class="f">Pourquoi cette modification ?<input id="tw" placeholder="erreur d'heure, mauvais poste…"></label>`}
     <p class="pill p-err" id="terr" style="display:none;margin-top:10px"></p>
     <button class="btn pr" id="tok">Enregistrer</button>${neuf?"":`<button class="btn" id="tsup">Supprimer cette tranche</button>`}<button class="btn" id="tann">Annuler</button></div>`;
   const tc=$("#tc"), tp=$("#tp"), err=m=>{ const e=$("#terr"); e.textContent=m; e.style.display=m?"inline-block":"none" };
-  tc.onchange=()=>{ t.chantier=tc.value; t.poste=""; tp.innerHTML=optPostes(t.chantier); $("#tpa").style.display="none" };
+  const ZP=zonePour(t,d,neuf);
+  tc.onchange=()=>{ t.chantier=tc.value; ZP.dessiner(); t.poste=""; tp.innerHTML=optPostes(t.chantier); $("#tpa").style.display="none" };
   tp.onchange=()=>{ $("#tpa").style.display=tp.value==="autre"?"":"none" };
-  const dur=()=>{ const a=$("#td").value, b=$("#tf").value; $("#tdur").textContent=a&&b&&enMin(b)>enMin(a)?duree(enMin(b)-enMin(a)):"—" }; $("#td").oninput=$("#tf").oninput=dur; dur();
+  const dur=()=>{ const a=$("#td").value, b=$("#tf").value; $("#tdur").textContent=a&&b&&enMin(b)>enMin(a)?duree(enMin(b)-enMin(a)):"—"; ZP.heures() }; $("#td").oninput=$("#tf").oninput=dur; dur(); ZP.dessiner();
   const nw=$("#now"); if(nw) nw.onclick=()=>{ $("#tf").value=maintenant5(); dur() };
   $$("[data-m]",Z).forEach(b=>b.onclick=()=>{ const id=b.dataset.m, k=t.machines.indexOf(id); if(k>=0) t.machines.splice(k,1); else t.machines.push(id); b.setAttribute("aria-pressed",k<0) });
   $("#tann").onclick=rendre;
-  const su=$("#tsup"); if(su) su.onclick=async()=>{ if(!confirm(tr("Supprimer cette tranche ?"))) return; const av=J.tranches.splice(i,1)[0]; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche supprimée",avant:av,pourquoi:$("#tw").value.trim()}); await sauverJour(J); toast("Tranche supprimée"); rendre() };
+  const su=$("#tsup"); if(su) su.onclick=async()=>{ if(!confirm(tr("Supprimer cette tranche ?"))) return; const av=J.tranches.splice(i,1)[0]; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche supprimée",avant:av,pourquoi:$("#tw").value.trim()}); await sauverJour(J);
+    if((av.pour||[]).length&&confirm(tr(`Supprimer aussi pour ${av.pour.map(x=>x.nom).join(", ")} ?`))){ for(const x of av.pour) await envoyerPour(d,av,x,true); envoyerFile() } toast("Tranche supprimée"); rendre() };
   $("#tok").onclick=async()=>{ const a=$("#td").value, b=$("#tf").value, c=chantierDe(tc.value);
     if(!a||!b) return err("Indiquez l'heure de début et de fin"); if(enMin(b)<=enMin(a)) return err("La fin doit être après le début");
     if(d===auj()&&enMin(b)>enMin(maintenant5())+10) return err("La fin ne peut pas être dans le futur");
     if(!c) return err("Choisissez le dossier"); if(!tp.value) return err("Choisissez le poste sur lequel vous avez travaillé");
     if(tp.value==="autre"&&!$("#tpl").value.trim()) return err("Décrivez le travail");
     const chev=J.tranches.find((x,k)=>k!==i&&enMin(a)<enMin(x.fin)&&enMin(b)>enMin(x.debut)); if(chev) return err(`Chevauche la tranche ${chev.debut} – ${chev.fin}`);
-    const p=posteDe(c,tp.value), btn=$("#tok"); btn.disabled=true;
-    const nv={id:t.id||("t"+Date.now().toString(36)),debut:a,fin:b,chantier:c.uid,numero:c.numero,poste:tp.value,posteCode:p?p.code||"":"",posteLib:p?p.lib:(tp.value==="autre"?$("#tpl").value.trim():""),machines:t.machines,saisieLe:t.saisieLe||new Date().toISOString(),gps:t.gps||await positionGPS()};
+    const p=posteDe(c,tp.value), btn=$("#tok"); btn.disabled=true; err(""); { const m=await ZP.controle(); if(m){ btn.disabled=false; return err(m) } }
+    const avT=neuf?null:J.tranches[i], par=avT&&avT.par?{par:avT.par,parNom:avT.parNom,parLe:avT.parLe,parH:avT.parH}:{};
+    const nv={...par,id:t.id||("t"+Date.now().toString(36)),debut:a,fin:b,chantier:c.uid,numero:c.numero,poste:tp.value,posteCode:p?p.code||"":"",posteLib:p?p.lib:(tp.value==="autre"?$("#tpl").value.trim():""),machines:t.machines,saisieLe:t.saisieLe||new Date().toISOString(),gps:t.gps||await positionGPS()};
+    { const l=await ZP.envoyer(nv,avT); if(l.length) nv.pour=l }
     if(neuf) J.tranches.push(nv); else { const av=J.tranches[i]; J.tranches[i]={...nv,modifieLe:new Date().toISOString()}; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche modifiée",avant:av,apres:J.tranches[i],pourquoi:$("#tw").value.trim()}) }
-    await sauverJour(J); toast(neuf?`Tranche ${a} – ${b} enregistrée`:"Tranche modifiée"); rendre() } }
+    await sauverJour(J); toast(neuf?`Tranche ${a} – ${b} enregistrée`+(nv.pour?` · aussi pour ${nv.pour.map(x=>x.nom).join(", ")}`:""):"Tranche modifiée"); rendre() } }
 
 
 /* ---------------- planning (Gantt simplifié de l'ouvrier) ---------------- */
@@ -447,6 +560,7 @@ function vueRoute(Z){ const R=(S.plan&&S.plan.route)||null; if(!R) return vueRou
   const carteJour=d=>{ const L=R[d]||[], J=jourDe(d), passe=d<=a, abs=J.prestation&&J.prestation!=="Travail", NJ=netJour(J), bloque=valide(d);
     return `<div class="carte jr" id="jr-${d}"><div class="jh"><h2>${d===a?"Aujourd'hui":esc(jourFr(d))}</h2>${passe&&!abs&&NJ.brut?`<span class="hchip" title="Total de la journée">⏱ ${duree(NJ.net)}</span>`:""}${bloque?` <span title="Validée par le bureau">🔒</span>`:""}</div>
       ${passe&&NJ.midi&&!abs?`<p class="mut pt" style="margin:-4px 0 4px">dont − ${NJ.midi} min de midi</p>`:""}
+      ${passe&&!abs?[...new Set(J.tranches.filter(t=>t.par).map(t=>t.parNom||nomCol(t.par)))].map(n=>`<div class="pt" style="margin:0 0 4px">👤 Pointé par ${esc(n)}</div>`).join("")+htmlPasCompte(J):""}
       ${abs?`<div style="background:#EDE6FA;border-radius:8px;padding:8px 10px;margin:4px 0"><b>${esc(J.prestation)}</b>${J.remarque?` <span class="mut">· <span>${esc(J.remarque)}</span></span>`:""}${bloque?"":`<button class="btn sm" data-absx="${d}" style="margin:6px 0 0">Annuler l'absence</button>`}</div>`:""}
       ${L.length?L.map(c=>{ const k=d+"|"+c.uid, ouv=!!S.ouv[k], h=hCh(d,c.uid), avec=(c.equipe||[]).filter(n=>n!==moi), cc=chantierDe(c.uid);
         return `<div class="chr" style="--c:${couleur(c.numero)}"><div class="tt"><div class="x"><b>${esc(c.numero)} ${esc(c.nom)}</b>${(c.postes||[]).some(x=>x.part)?` <span class="pill p-att">${esc(PART[(c.postes.find(x=>x.part)||{}).part]||"")}</span>`:""}
@@ -617,7 +731,7 @@ async function rafraichirPlan(){ const {p,nom}=await lirePlan(); if(nom) VEIL.de
 /* 1.9.8 : l'écran ne se redessine que si la publication du bureau a vraiment changé quelque chose (la date seule ne compte pas),
    jamais pendant une saisie, et en gardant la position de l'écran et les parties dépliées */
 const sigPlan=p=>{ if(!p) return ""; const {maj,...r}=p; return JSON.stringify(r) };
-function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox"||$("#tw")||$("#dmT")||$(".lb"); if(saisie){ S.aRendre=true; return }
+function rendreDoux(){ const saisie=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox"||$("#tw")||$("#tok")||$("#dmT")||$(".lb"); if(saisie){ S.aRendre=true; return }
   if(S.vue==="chantier"){ const k=kChantiers(); if(k===S.kCh) return }
   const y=scrollY, ouv=$$("#Z details").map(d=>d.open); rendre(); $$("#Z details").forEach((d,i)=>{ if(ouv[i]) d.open=true }); scrollTo(0,y); requestAnimationFrame(()=>scrollTo(0,y)) }
 const kChantiers=()=>JSON.stringify(((S.plan&&S.plan.chantiers)||[]).map(c=>[c.uid,c.numero,c.nom,c.adresse,c.dossierOuv,(c.taches||[]).length>0]));
@@ -647,8 +761,8 @@ async function ecouteDocs(){ if(DOCW.lp||DEMO) return; DOCW.lp=true;
       if(j.changes){ DOCW.cur=null; await dodo(800); const c2=chantierDe(S.chantier); if(S.vue==="chantier"&&c2&&dosChantier(c2)===path){ const sd=(S.cfg&&S.cfg.sousDossiers)||{}; docsChantier(c2,sd); photosChantier(c2,sd,true) } }
       if(j.backoff) await dodo(j.backoff*1000) } }
   catch(e){ DOCW.cur=null } finally{ DOCW.lp=false } }
-setInterval(()=>{ veilleBureau(); ecouteBureau(); ecouteDocs() },15000); setTimeout(()=>{ veilleBureau(); ecouteBureau() },3000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ VEIL.cur=null; ecouteBureau(); DOCW.cur=null; if(S.vue==="chantier"){ const c=chantierDe(S.chantier), sd=(S.cfg&&S.cfg.sousDossiers)||{}; if(c&&$("#docs")){ docsChantier(c,sd); photosChantier(c,sd,true) } ecouteDocs() } } });
+setInterval(()=>{ veilleBureau(); ecouteBureau(); ecouteDocs(); ecoutePour() },15000); setTimeout(()=>{ veilleBureau(); ecouteBureau(); ecoutePour() },3000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ VEIL.cur=null; ecouteBureau(); POURW.cur=null; ecoutePour(); DOCW.cur=null; if(S.vue==="chantier"){ const c=chantierDe(S.chantier), sd=(S.cfg&&S.cfg.sousDossiers)||{}; if(c&&$("#docs")){ docsChantier(c,sd); photosChantier(c,sd,true) } ecouteDocs() } } });
 demarrer();
 </script>
 </body>
