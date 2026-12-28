@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>GMJ Gestion</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#16284A">
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;font:17px/1.45 system-ui,sans-serif;background:#16284A;color:#fff;text-align:center}img{width:132px;height:132px;border-radius:28px}h1{margin:0;font-size:25px}a.b,button{display:block;width:min(320px,86vw);box-sizing:border-box;padding:16px;border-radius:14px;border:0;font:600 18px system-ui,sans-serif;text-decoration:none;background:#fff;color:#16284A}button.s{background:transparent;color:#fff;border:1.5px solid #fff}p{margin:0;max-width:340px}[hidden]{display:none!important}</style></head>
+<body><img src="icone-192.png" alt=""><h1>GMJ Gestion</h1><p id="t"></p><button id="i" hidden>Installer l'application</button><a class="b" id="o" hidden>Ouvrir</a>
+<script>
+const FIXE="CrpqCbRdCKqHZ9FfKErs72", CLE="gmjg:id", $=i=>document.getElementById(i);
+let id=FIXE; if(!id){ const h=location.hash.slice(1); if(/^[A-Za-z0-9]{18,30}$/.test(h)){ try{ localStorage.setItem(CLE,h) }catch(e){} id=h } else try{ id=localStorage.getItem(CLE) }catch(e){} }
+const appli=matchMedia("(display-mode: standalone)").matches||navigator.standalone, url=id&&"https://claude.ai/artifact/"+id;
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(!url) $("t").textContent="Ouvrez une première fois le lien d'installation complet sur ce téléphone.";
+else { $("o").href=url; $("o").hidden=false;
+  if(appli){ $("t").textContent="Ouverture…"; let parti=false; try{ parti=sessionStorage.getItem("parti") }catch(e){}
+    if(!parti){ try{ sessionStorage.setItem("parti","1") }catch(e){} setTimeout(()=>location.href=url,150) } else $("t").textContent="" }
+  else $("t").textContent="Dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil » et « Installer »." }
+let inv=null; addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); inv=e; if(url){ $("i").hidden=false; $("t").textContent="" } });
+$("i").onclick=async()=>{ if(!inv) return; inv.prompt(); await inv.userChoice; inv=null; $("i").hidden=true };
+addEventListener("appinstalled",()=>{ $("i").hidden=true; $("t").textContent="Installée : ouvrez-la depuis l'écran d'accueil." });
+addEventListener("pageshow",e=>{ if(e.persisted) $("t").textContent="" });
+</script></body></html>
