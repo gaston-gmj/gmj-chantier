@@ -10,12 +10,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>GMJ Chantier</title>
 <style>
-:root{--bleu:#16284A;--acc:#2B6CB0;--fond:#F4F6F9;--bord:#DCE2EA;--txt:#16284A;--mut:#5F6B7A;--ok:#1F6B47;--okf:#DDF1E6;--att:#8A4510;--attf:#FDECD8;--err:#A32D2D;--errf:#FCEBEB}
+:root{--bleu:#16284A;--acc:#2A5C94;--fond:#F4F6F9;--bord:#DCE2EA;--txt:#16284A;--mut:#5F6B7A;--ok:#1F6B47;--okf:#DDF1E6;--att:#8A4510;--attf:#FDECD8;--err:#A32D2D;--errf:#FCEBEB}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--txt);background:var(--fond);-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:5;background:#fff;padding-top:env(safe-area-inset-top);box-shadow:0 2px 8px rgba(16,24,40,.12)}
 header .hl{display:flex;align-items:center;gap:10px;padding:7px 14px}header .hl img{display:block;height:50px;width:auto;max-width:62%;object-fit:contain;object-position:left center;margin-right:auto}
-header .hb{display:flex;align-items:center;gap:10px;background:var(--bleu);color:#fff;padding:8px 14px;min-height:38px}header .hf{height:4px;background:linear-gradient(90deg,#E07A57 0 33.4%,#8DAE3C 33.4% 66.7%,#3FA3CB 66.7%)}
+header .hb{display:flex;align-items:center;gap:10px;background:var(--bleu);color:#fff;padding:8px 14px;min-height:38px}header .hf{display:none}
 header #qui{font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 body.acc header{box-shadow:none}body.acc header .hl{flex-direction:column;padding:26px 14px 20px}body.acc header .hl img{height:118px;max-width:86%;margin:0 auto}body.acc #lang{margin:0}
 .heures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}.heures label{display:block;min-width:0;font-size:14px;color:var(--mut)}.heures input{margin-top:4px;height:56px;padding:0 4px;font-size:22px;position:relative;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
@@ -84,6 +84,67 @@ label.f>*{margin-top:4px}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:#16284A;color:#fff;padding:12px 14px;border-radius:12px;z-index:9;font-size:15px}
 .demo{background:#FFF3C4;color:#6B4E00;font-size:13px;padding:8px 12px;border-radius:10px;margin:0 0 10px}
 a{color:var(--acc)}
+:root{--princ:#2A5C94}
+/* 1.12.0 : feuille de route en écrans courts, teintes sobres (sable = à ne pas oublier, vert = fait, bleu = à faire / choisi, teinte du dossier autour du numéro) */
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(polices/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(polices/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(polices/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(polices/barlow-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+0300-0328,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(polices/barlow-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+0300-0328,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(polices/barlow-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+0300-0328,U+1E00-1EFF,U+20A0-20C0}
+:root{--sel:#2A5C94;--selp:#DFE9F5;--sab:#F8EBCB;--fait:#2E6B4F;--faitp:#DCEDE3;--enc:#111B2E;--gr:#46536A}
+body{font-family:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-weight:500}
+nav button{font-size:12.5px;font-weight:600}nav button.princ{background:var(--princ);box-shadow:none;margin:4px 4px 4px;padding:6px 4px;border-radius:14px}nav button.princ[aria-current=page]{outline:0}
+body.rt header .hb,body.rt header .hf{display:none}body.rt header{position:static;box-shadow:none}
+body.plein header,body.plein nav{display:none}body.plein main{padding:0 0 calc(100px + env(safe-area-inset-bottom))}
+body.rt main{padding-top:0}
+.fr{color:var(--enc);font-size:17px;line-height:1.3}.fr button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.fr h1,.fr h2{margin:0;font-weight:700}.fr b{font-weight:700}
+.fr .g{color:var(--gr);font-size:16px}
+.bj{display:flex;gap:6px;overflow-x:auto;background:var(--bleu);margin:0 -12px 14px;padding:10px 10px 12px;scrollbar-width:none;position:relative}.bj::-webkit-scrollbar{display:none}
+.bj button{flex:1 0 72px;max-width:104px;border:0;border-radius:12px;min-height:78px;padding:7px 4px 8px;background:rgba(255,255,255,.13);color:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:600;font-size:14px}
+.bj button i{font-style:normal;font-size:25px;font-weight:700;line-height:1.05}.bj button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bj button[aria-pressed=true]{background:#fff;color:var(--enc)}
+.tj{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 12px}.tj h1{font-size:24px}.tj>span{font-weight:600;color:var(--gr);white-space:nowrap}
+.info{background:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:16px}
+.num{display:inline-block;border-radius:7px;color:#fff;padding:2px 9px;font-size:16px;font-weight:700;line-height:1.3}
+.cd{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(17,27,46,.18);margin:0 0 14px}
+.cd .ct{width:100%;border:0;text-align:left;padding:12px 14px;display:flex;align-items:center;gap:10px}.cd .ct>span{flex:1;min-width:0}.cd .ct .nm{display:block;font-size:23px;font-weight:700;line-height:1.1;margin-top:4px;overflow-wrap:anywhere}
+.cd .cc{padding:12px 14px 14px;display:flex;flex-direction:column;gap:11px}.cd .ad{display:flex;align-items:center;gap:10px}.cd .ad>div{flex:1;min-width:0}
+.csg{background:var(--sab);border-radius:10px;padding:9px 12px}
+.fr .bl{border:2px solid var(--sel);border-radius:12px;background:#fff;color:var(--sel);font-weight:700;text-decoration:none;min-height:48px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.d2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tu{min-height:62px;border:0;border-radius:12px;text-align:left;padding:6px 12px;font-weight:600!important;line-height:1.2}.tu b{display:block;font-size:21px;line-height:1.1}
+.fr .gb1{width:100%;min-height:56px;border:0;border-radius:13px;background:var(--bleu);color:#fff;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 12px}
+.fr .gb1.ok{background:var(--fait)}.fr .gb1:disabled{opacity:.55}
+.fr .gr1{min-height:50px;border:2px solid #C5CDD8;border-radius:12px;background:#fff;font-weight:700;padding:5px 8px;font-size:16.5px;line-height:1.15}
+.hf1{background:var(--faitp);color:#1F4D38;border-radius:12px;padding:11px 14px;font-size:18px;font-weight:700}
+.dh{position:sticky;top:0;z-index:4;background:var(--bleu);color:#fff;padding:calc(6px + env(safe-area-inset-top)) 14px 13px}.dh .rt1{border:0;background:none;color:#fff;font-weight:700;min-height:44px;padding:0 10px 0 0;margin-left:-5px;display:flex;align-items:center;gap:3px}.dh h1{font-size:26px;line-height:1.1;margin-top:4px;overflow-wrap:anywhere}
+.dh .sl{font-weight:600;display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.og{background:#fff;padding:10px 14px 0;border-bottom:1px solid #C5CDD8}.og .tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}.og .tb button{min-height:52px;border:0;border-bottom:5px solid transparent;background:none;color:var(--gr);font-size:18px;font-weight:700;padding:4px 2px 0}.og .tb button[aria-pressed=true]{color:var(--sel);border-bottom-color:var(--sel)}
+.co{padding:14px 14px 0;display:flex;flex-direction:column;gap:10px}
+.po{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(17,27,46,.18)}.po .pe{width:100%;border:0;background:none;text-align:left;padding:13px 12px;display:flex;gap:12px;align-items:flex-start}
+.po .cp{flex:none;min-width:44px;min-height:36px;padding:0 7px;border-radius:9px;background:var(--bleu);color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.po .li{flex:1;min-width:0}.po .li b{display:block;font-size:19px;line-height:1.2;overflow-wrap:anywhere}.po .li .g{display:block;margin-top:3px;font-weight:600}
+.po .pb{padding:0 12px 13px;display:flex;flex-direction:column;gap:10px}
+.jg{height:10px;border-radius:5px;background:#D9E0EA;overflow:hidden}.jg i{display:block;height:100%;background:var(--fait)}
+.au{background:#E6E9EE;border-radius:14px;padding:11px 14px;color:var(--gr);font-size:16px}
+.bi{border-radius:14px;padding:12px 14px;font-size:20px;font-weight:700}.bi .jg{background:#fff;height:12px;margin-top:7px}
+.fr .lx{font-size:18px;margin:6px 2px 0}
+.ma{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(17,27,46,.18)}.ma>div+div{border-top:1px solid #D9E0EA}.ma .on{background:#E6F2EB}
+.ma .mr{width:100%;min-height:66px;border:0;background:none;text-align:left;padding:9px 12px;display:flex;align-items:center;gap:12px}
+.ma .ca{flex:none;width:34px;height:34px;border-radius:9px;border:3px solid #6B7890;background:#fff;display:flex;align-items:center;justify-content:center}.ma .on .ca{background:var(--fait);border-color:var(--fait)}
+.ma .mn{flex:1;min-width:0}.ma .mn b{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.ma .mn .g{display:block;font-size:15px;font-weight:600}
+.ma .mq{flex:none;max-width:34%;text-align:right;font-size:23px;font-weight:700;line-height:1}.ma .mq span{display:block;font-size:15px;font-weight:600}
+.ma .mp{padding:0 12px 11px 58px;display:flex;align-items:center;gap:8px}.ma .mp>span{flex:1;font-weight:600}.ma .mp input{width:74px;height:46px;padding:0 4px;text-align:center;font-size:20px;font-weight:700;color:var(--enc)}
+.fr .pm{width:50px;height:48px;border:2px solid #A9B4C4;border-radius:11px;background:#fff;font-size:26px;font-weight:700;line-height:1;flex:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bas{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #C5CDD8;padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+.bk{background:#fff;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.hr1{display:flex;align-items:center;gap:8px}.hr1>b{flex:1;font-size:19px}.hi{position:relative;width:104px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px}.hi:focus-within{outline:3px solid var(--sel)}.hi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;font-size:16px}.hi input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}.hr1 .pm{width:54px;height:52px}
+.hr2{border-top:1px solid #D9E0EA;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.hr2 b{font-size:23px}
+.cx{min-height:54px;border:3px solid #C5CDD8;border-radius:12px;background:#fff;font-weight:700!important;line-height:1.2;text-align:left;padding:7px 12px;width:100%}.cx[aria-pressed=true]{border-color:var(--sel);background:var(--selp)}
+.ft h2{font-size:19px}.ft .chip{min-height:48px;border:3px solid #C5CDD8;border-radius:12px;font-size:17px;font-weight:700;color:var(--enc);padding:5px 14px}.ft .chip[aria-pressed=true]{border-color:var(--sel);background:var(--selp);color:var(--enc)}
+.ft .sc{display:flex;flex-direction:column;gap:8px}
+@media(max-width:350px){.hi{width:86px;font-size:27px}.hr1 .pm{width:46px}}
 </style>
 </head>
 <body>
@@ -103,7 +164,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.11.6",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.12.0",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -154,6 +215,13 @@ Object.assign(DICO.ro,{"Dossier": "Dosar", "Choisissez le dossier": "Alegeți do
 Object.assign(DICO.it,{"Dossier": "Commessa", "Choisissez le dossier": "Scegliete la commessa", "Mes dossiers planifiés": "Le mie commesse pianificate", "Tous les autres dossiers": "Tutte le altre commesse", "Autre (pas de dossier)": "Altro (nessuna commessa)", "⏱ Pointer un dossier ce jour": "⏱ Timbra una commessa questo giorno", "⏱ Pointer un dossier": "⏱ Timbra una commessa"});
 Object.assign(DICO.ro,{"📁 Dossier": "📁 Dosar", "Aucun dossier": "Niciun dosar"});
 Object.assign(DICO.it,{"📁 Dossier": "📁 Commessa", "Aucun dossier": "Nessuna commessa"});
+/* 1.12.0 : nouveaux textes de la feuille de route et du pointage */
+Object.assign(DICO.ro,{"Modifier":"Modifică","Auj.":"Azi","Annulé":"Anulat","Adresse pas encore indiquée":"Adresa nu este încă indicată","Y aller":"Traseu","Forfait":"Forfetar","forfait":"forfetar","pièce":"bucată","pièces":"bucăți","matin":"dimineața","après-midi":"după-amiaza","à faire":"de făcut","Tout est pris":"Totul este luat","Rien à emporter":"Nimic de luat","Pointer mes heures":"Pontează orele mele","Autre dossier":"Alt dosar","Pointer un dossier":"Pontează un dosar","Je suis absent":"Sunt absent","J'étais absent":"Am fost absent","Autre jour / absence":"Altă zi / absență","Validée par le bureau":"Validată de birou","Retour à ma journée":"Înapoi la ziua mea","Retour au dossier":"Înapoi la dosar","Plans et photos":"Planuri și fotografii","Poser une question":"Pune o întrebare","Tout est pris, en route !":"Totul este luat, la drum !","À prendre au dépôt":"De luat de la depozit","À prendre chez le fournisseur":"De luat de la furnizor","À prendre en location":"De luat din închiriere","À prévoir":"De pregătit","Livré sur le chantier":"Livrat pe șantier","Déjà sur le chantier":"Deja pe șantier","machine / outil":"utilaj / sculă","J'ai pris":"Am luat","Moins":"Mai puțin","Plus":"Mai mult","Début":"Început","Fin":"Sfârșit","5 minutes plus tôt":"5 minute mai devreme","5 minutes plus tard":"5 minute mai târziu","Machines utilisées":"Utilaje folosite","Autre poste du dossier":"Altă lucrare din dosar","Changer de dossier":"Schimbă dosarul","Pointer aussi pour":"Pontează și pentru","Quel travail ?":"Ce lucrare ?","Poste du dossier":"Lucrarea din dosar"});
+Object.assign(DICO.it,{"Modifier":"Modifica","Auj.":"Oggi","Annulé":"Annullato","Adresse pas encore indiquée":"Indirizzo non ancora indicato","Y aller":"Percorso","Forfait":"A corpo","forfait":"a corpo","pièce":"pezzo","pièces":"pezzi","matin":"mattina","après-midi":"pomeriggio","à faire":"da fare","Tout est pris":"Tutto preso","Rien à emporter":"Niente da portare","Pointer mes heures":"Timbra le mie ore","Autre dossier":"Altra commessa","Pointer un dossier":"Timbra una commessa","Je suis absent":"Sono assente","J'étais absent":"Ero assente","Autre jour / absence":"Altro giorno / assenza","Validée par le bureau":"Convalidata dall'ufficio","Retour à ma journée":"Torna alla mia giornata","Retour au dossier":"Torna alla commessa","Plans et photos":"Piani e foto","Poser une question":"Fai una domanda","Tout est pris, en route !":"Tutto preso, si parte !","À prendre au dépôt":"Da prendere in deposito","À prendre chez le fournisseur":"Da prendere dal fornitore","À prendre en location":"Da prendere a noleggio","À prévoir":"Da preparare","Livré sur le chantier":"Consegnato in cantiere","Déjà sur le chantier":"Già in cantiere","machine / outil":"macchina / attrezzo","J'ai pris":"Ho preso","Moins":"Meno","Plus":"Più","Début":"Inizio","Fin":"Fine","5 minutes plus tôt":"5 minuti prima","5 minutes plus tard":"5 minuti dopo","Machines utilisées":"Macchine utilizzate","Autre poste du dossier":"Altra voce della commessa","Changer de dossier":"Cambia commessa","Pointer aussi pour":"Timbra anche per","Quel travail ?":"Quale lavoro ?","Poste du dossier":"Voce della commessa"});
+MOTIFS.unshift([/^(\d+) dossiers?$/,{ro:(m,a)=>`${a} ${+a>1?"dosare":"dosar"}`,it:(m,a)=>`${a} ${+a>1?"commesse":"commessa"}`}],[/^(\d+) postes?$/,{ro:(m,a)=>`${a} ${+a===1?"lucrare":"lucrări"}`,it:(m,a)=>`${a} ${+a===1?"voce":"voci"}`}],
+ [/^Encore (\d+)$/,{ro:(m,a)=>`Încă ${a}`,it:(m,a)=>`Ancora ${a}`}],[/^à emporter sur (\d+)$/,{ro:(m,a)=>`de luat din ${a}`,it:(m,a)=>`da portare su ${a}`}],[/^(\d+) sur (\d+)$/,{ro:(m,a,b)=>`${a} din ${b}`,it:(m,a,b)=>`${a} su ${b}`}],[/^Encore (\d+) à prendre$/,{ro:(m,a)=>`Încă ${a} de luat`,it:(m,a)=>`Ancora ${a} da prendere`}],
+ [/^À faire \((\d+)\)$/,{ro:(m,a)=>`De făcut (${a})`,it:(m,a)=>`Da fare (${a})`}],[/^À emporter \((.+)\)$/,{ro:(m,a)=>`De luat (${a})`,it:(m,a)=>`Da portare (${a})`}],[/^Postes? ([\d.,A-Za-z ]+)$/,{ro:(m,a)=>`Lucrare ${a}`,it:(m,a)=>`Voce ${a}`}],
+ [/^Avec (.+)$/,{ro:(m,a)=>`Cu ${a}`,it:(m,a)=>`Con ${a}`}],[/^(\d+ h \d+) pointées$/,{ro:(m,a)=>`${a} pontate`,it:(m,a)=>`${a} timbrate`}],[/^(\d+) min de midi retirées$/,{ro:(m,a)=>`${a} min pauză de prânz scăzute`,it:(m,a)=>`${a} min di pausa pranzo detratti`}],[/^Enregistrer (\d+ h \d+)$/,{ro:(m,a)=>`Salvează ${a}`,it:(m,a)=>`Salva ${a}`}]);
 function dicoPlateforme(l){ let a={},b={}; try{ const t=(S.plan&&S.plan.trad)||{}; a=(t[l]&&typeof t[l]==="object")?t[l]:(S.plan.langue===l&&!t.ro&&!t.it?t:{}); b=(S.cfg&&S.cfg.trad&&S.cfg.trad[l])||{} }catch(e){} return {...b,...a} }
 /* nom de fichier traduit pour l'affichage (le fichier garde son nom ; l'original reste lisible en petit) */
 function nomFichierHTML(n){ const m=String(n).match(/^(.*?)(\.[a-z0-9]{1,5})?$/i), base=m[1], ext=m[2]||"", l=langue(); if(l==="fr") return esc(n);
@@ -272,6 +340,10 @@ function demoDonnees(){ const a=auj();
     {uid:"u57",numero:"00057",nom:"Vermeulen",adresse:"Rue du Moulin 12, 4280 Hannut",kmDepot:18,postes:[{id:"p1",code:"02.1",lib:"Terrassement fosse piscine"},{id:"p2",code:"03.2",lib:"Maçonnerie bloc béton 14 local technique"},{id:"p3",code:"03.4",lib:"Coffrage et bétonnage escalier piscine"},{id:"p4",code:"05.1",lib:"Remblai et compactage"}],taches:[{id:"t1",poste:"p2",lib:"Maçonnerie local technique",deb:ajJ(a,-1),fin:ajJ(a,1),h:24,mat:[{des:"Bloc béton creux 14 cm",q:120,u:"pc"},{des:"Mortier prêt à l'emploi 25 kg",q:10,u:"sac"}],mach:["m3"]},{id:"t2",poste:"p3",lib:"Coffrage escalier piscine",deb:ajJ(a,2),fin:ajJ(a,4),h:20,mat:[{des:"Panneau coffrage 3 plis 27 mm",q:6,u:"pc"},{des:"Chevron 63x75 4 m",q:10,u:"pc"}],mach:["m2"]}]},
     {uid:"u61",numero:"00061",nom:"Dubois",adresse:"Chaussée de Liège 40, 4300 Waremme",kmDepot:9,postes:[{id:"q1",code:"04.1",lib:"Isolation toiture PIR 120 mm"},{id:"q2",code:"04.3",lib:"Pare-vapeur et lattage"}],taches:[{id:"t3",poste:"q1",lib:"Isolation toiture PIR 120",deb:ajJ(a,3),fin:ajJ(a,6),h:30,mat:[{des:"PIR 120 mm 1200x2500",q:42,u:"pc"}],mach:["m4"]}]},
     {uid:"u64",numero:"00064",nom:"Lambert",adresse:"Rue Haute 3, 4260 Braives",kmDepot:12,postes:[{id:"r1",code:"01.1",lib:"Démolition dalle existante"},{id:"r2",code:"02.1",lib:"Terrassement abords"}],taches:[]}],valides:[],reponses:{}};
+  { const jr=(n,u,nom,ad,eq,cs,P,au)=>({uid:u,numero:n,nom,adresse:ad,equipe:eq,consignes:cs,postes:P,autres:au||[]}), V=n=>jr("00057","u57","Vermeulen","Rue du Moulin 12, 4280 Hannut",["Kevin (démo)","Marc (démo)"],["Garer la camionnette dans la rue"],[
+      {id:"t1",code:"03.2",lib:"Maçonnerie bloc béton 14 local technique",desc:"Maçonnerie en blocs creux de 14 cm, joints rejointoyés.",q:24,u:"M2",pct:.4,nbJours:3,jourN:n,consigne:"Laisser le passage des tuyaux",docs:[{nom:"Plan rez.pdf",rel:"Plans/Plan rez.pdf"}],mat:[{k:"a",des:"Bloc béton creux 14 cm",tot:120,u:"PC",prov:"livraison"},{k:"b",des:"Mortier prêt à l'emploi 25 kg",tot:10,u:"sac",prov:"fournisseur",ou:"Fournisseur A"}],mach:[{k:"m",des:"Dumper 3 t"},{k:"n",des:"Disqueuse"}]},
+      {id:"t9",code:"05.1",lib:"Remblai et compactage",q:1,u:"FFT",mat:[{k:"c",des:"Géotextile",tot:2.5,u:"rlx",prov:"depot"}],mach:[{k:"m",des:"Dumper 3 t"},{k:"p",des:"Plaque vibrante",prov:"location",ou:"Loueur B"}]}],[{code:"02.1",lib:"Terrassement fosse piscine",qui:["Ion (démo)"]}]), D=jr("00061","u61","Dubois","",["Kevin (démo)"],[],[{id:"t3",code:"04.1",lib:"Isolation toiture PIR 120 mm",q:85,u:"M2",part:"pm",mat:[{k:"a",des:"PIR 120 mm 1200x2500",tot:42,u:"PC"}],mach:[]}]);
+    S.plan.route={[ajJ(a,-1)]:[V(1)],[a]:[V(2),D],[ajJ(a,1)]:[V(3)],[ajJ(a,3)]:[D],[ajJ(a,8)]:[D]} }
   S.docsDemo={u57:{"Plans":["Plan rez.pdf","Coupe AA.pdf","Façades.pdf"],"Fiches techniques":["Bloc béton 14.pdf","Membrane EPDM.pdf"],"Détails techniques":["Détail acrotère.pdf"]},u61:{"Plans":["Plan toiture.pdf"],"Fiches techniques":["PIR 120.pdf"],"Détails techniques":[]},u64:{"Plans":["Plan implantation.pdf"],"Fiches techniques":[],"Détails techniques":[]}} }
 async function charger(){ if(DEMO){ demoDonnees(); return }
   try{ const c=await lireJson(APP.base+"/config.json"); if(c){ S.cfg=c; TRC=null; LS.set("cfg",c) } }catch(e){ console.warn(e) }
@@ -445,7 +517,7 @@ function zonePour(t,d,neuf){ const X=(t.pour||[]).map(p=>({...p,eg:p.debut===t.d
   const dessiner=()=>{ if(!avP.length) return zone(Z()); const z0=Z(); if(!z0) return; z0.innerHTML=seulMoi?`<div class="pt" style="border:1px solid var(--bord);border-radius:12px;padding:10px 12px;margin-top:14px"><b>Cette modification ne concerne que vous.</b><div class="mut">Les heures de vos collègues ne changent pas.</div></div>`:choixPortee("tpP",avP,portee)+`<div id="tpourZ"></div>`;
     $$("[name=tpP]",z0).forEach(i=>i.onchange=()=>{ portee=i.value; dessiner() }); if(portee==="tous") zone($("#tpourZ",z0)) };
   const zone=z=>{ if(!z) return; const C=collegues(); if(!C.length){ z.innerHTML=""; return } const D=duJour(), vus=new Set([...D.map(o=>o.id),...X.map(x=>x.o)]), autres=C.filter(o=>!vus.has(o.id)), aff=[...D,...C.filter(o=>vus.has(o.id)&&!D.includes(o))], chip=o=>`<button type="button" class="chip" data-po="${esc(o.id)}" aria-pressed="${X.some(x=>x.o===o.id)}" data-notr>${esc(o.nom)}</button>`;
-    z.innerHTML=`<div style="border:1px solid var(--bord);border-radius:12px;padding:10px 12px;margin-top:14px"><b>👥 Pointer aussi pour</b><div class="mut pt">Touchez les collègues qui ont travaillé avec vous. Leurs heures arrivent sur leur téléphone.</div>
+    z.innerHTML=`<div style="border:1px solid var(--bord);border-radius:12px;padding:10px 12px;margin-top:14px"><b style="font-size:19px">Pointer aussi pour</b><div class="mut pt">Touchez les collègues qui ont travaillé avec vous. Leurs heures arrivent sur leur téléphone.</div>
       <div class="chips" style="margin-top:8px">${aff.map(chip).join("")}${D.length>1&&D.some(o=>!X.some(x=>x.o===o.id))?`<button type="button" class="chip" id="ptous">✓ Toute l'équipe</button>`:""}</div>
       ${autres.length?(tous||!aff.length?`${aff.length?`<div class="mut pt" style="margin-top:8px">Autres collègues</div>`:""}<div class="chips" style="margin-top:6px">${autres.map(chip).join("")}</div>`:`<button type="button" class="btn sm" id="pautres" style="margin-top:8px">＋ Autre collègue</button>`):""}
       ${X.map(x=>`<div style="border-top:1px solid var(--bord);margin-top:10px;padding-top:8px"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><b data-notr>${esc(x.nom)}</b><button type="button" class="btn sm" data-ph="${esc(x.o)}">${x.eg?"Autres heures":"Mêmes heures que moi"}</button></div>
@@ -463,6 +535,9 @@ function zonePour(t,d,neuf){ const X=(t.pour||[]).map(p=>({...p,eg:p.debut===t.d
     /* envoie ce qui est nouveau ou changé, retire ceux qui ont été décochés */
     async envoyer(nv,av){ if(portee==="moi") return avP; const l=X.map(({o,nom,debut,fin})=>({o,nom,debut,fin})), avant=(av&&av.pour)||[], sig=q=>[q.chantier,q.poste,q.posteLib].join("|"), chg=av&&sig(av)!==sig(nv); for(const x of l){ const p=avant.find(q=>q.o===x.o); if(!p||chg||p.debut!==x.debut||p.fin!==x.fin) await envoyerPour(d,nv,x) } for(const p of avant) if(!l.some(x=>x.o===p.o)) await envoyerPour(d,av,p,true); envoyerFile(); return l } } }
 
+/* toutes les heures sont arrondies aux 5 minutes, même tapées ou choisies à la roue du téléphone */
+function arrondi5(e){ if(!e.value) return; const v=versHM(Math.min(1435,Math.round(enMin(e.value)/5)*5)); if(v!==e.value){ e.value=v; e.dispatchEvent(new Event("input",{bubbles:true})) } }
+document.addEventListener("focusout",e=>{ if(e.target&&e.target.type==="time"&&$("#tok")) arrondi5(e.target) });
 /* ajouter ou modifier une tranche : heures, chantier, poste du dossier, machines */
 function formTranche(J,i,pre){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.plan.chantiers:[], prevus=tachesDuJour(d); scrollTo(0,0);
   const der=J.tranches.slice().sort((a,b)=>a.fin.localeCompare(b.fin)).pop();
@@ -472,28 +547,44 @@ function formTranche(J,i,pre){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.
   const optPostes=uid=>{ const c=chantierDe(uid); if(!c) return `<option value="">—</option>`; const P=c.postes||[], prev=new Set(prevus.filter(x=>x.c.uid===uid).map(x=>x.t.poste).filter(Boolean));
     const o=p=>`<option value="${esc(p.id)}" ${p.id===t.poste?"selected":""}>${esc((p.code?p.code+" ":"")+p.lib)}</option>`;
     return `<option value="" ${t.poste?"":"selected"}>— Choisir le poste —</option>${prev.size?`<optgroup label="Prévu aujourd'hui">${P.filter(p=>prev.has(p.id)).map(o).join("")}</optgroup><optgroup label="Tous les postes">${P.filter(p=>!prev.has(p.id)).map(o).join("")}</optgroup>`:P.map(o).join("")}<option value="autre" ${t.poste==="autre"?"selected":""}>Autre travail (hors poste du devis)</option>` };
-  Z.innerHTML=`<div class="carte"><h2>${neuf?"Ajouter une tranche":"Modifier la tranche"}</h2><p class="mut pt" style="margin:0">${esc(jourFr(d))}</p>
-    <div class="heures"><label>De<input type="time" id="td" value="${esc(t.debut)}" step="300"></label><label>À<input type="time" id="tf" value="${esc(t.fin)}" step="300"></label></div>
-    <div class="hduree"><span><span class="mut">Durée</span> <b id="tdur" data-notr></b></span>${d===auj()?`<button class="btn sm" id="now">Fin = maintenant</button>`:""}</div>
-    <label class="f">Dossier<select id="tc">${optChantiers(t.chantier,false,true)}</select></label>
-    <label class="f">Poste du dossier<select id="tp">${optPostes(t.chantier)}</select></label>
-    <div id="tpa" style="${t.poste==="autre"?"":"display:none"}"><label class="f">Quel travail ?<input id="tpl" value="${esc(t.posteLib||"")}" placeholder="rangement dépôt, réception livraison…"></label></div>
-    <label class="f" style="margin-bottom:0">Machines utilisées pendant cette tranche</label><div class="chips">${((S.cfg&&S.cfg.machines)||[]).map(m=>`<button type="button" class="chip" data-m="${esc(m.id)}" aria-pressed="${t.machines.includes(m.id)}">${esc(m.nom)}</button>`).join("")||`<span class="mut">Aucune machine dans les paramètres.</span>`}</div>
+  document.body.classList.add("plein"); retourPret();
+  Z.innerHTML=`<div class="fr ft"><div class="dh"><button class="rt1" id="tann">${TRAIT(IC.g,24,3)}<span>Annuler</span></button><h1 style="margin:0">${neuf?"Pointer mes heures":"Modifier la tranche"}</h1><div class="sl" id="ttd"></div></div>
+    <div class="co" style="gap:16px">
+    <div class="bk">${[["td","Début",t.debut],["tf","Fin",t.fin]].map(([k,l,v])=>`<div class="hr1"><b>${l}</b><button type="button" class="pm" data-pas="${k}|-5" aria-label="5 minutes plus tôt">−</button><span class="hi"><span id="${k}v" data-notr aria-hidden="true">${esc(v)}</span><input type="time" id="${k}" value="${esc(v)}" step="300" aria-label="${l}"></span><button type="button" class="pm" data-pas="${k}|5" aria-label="5 minutes plus tard">+</button></div>`).join("")}
+      <div class="hr2"><div><b id="tdur" data-notr></b><div class="g" id="tmid"></div></div>${d===auj()?`<button type="button" class="gr1" id="now">Fin = maintenant</button>`:""}</div></div>
+    <div class="sc" id="tcw" style="${neuf&&pre&&pre.chantier?"display:none":""}"><h2>Dossier</h2><select id="tc">${optChantiers(t.chantier,false,true)}</select></div>
+    <div class="sc"><h2>Quel travail ?</h2><div class="sc" id="tpb"></div><select id="tp" style="display:none" aria-label="Poste du dossier">${optPostes(t.chantier)}</select>
+      <div id="tpa" style="${t.poste==="autre"?"":"display:none"}"><input id="tpl" aria-label="Quel travail ?" value="${esc(t.posteLib||"")}" placeholder="rangement dépôt, réception livraison…"></div></div>
+    <div class="sc"><h2>Machines utilisées</h2><div class="chips" style="margin:0">${((S.cfg&&S.cfg.machines)||[]).map(m=>`<button type="button" class="chip" data-m="${esc(m.id)}" aria-pressed="${t.machines.includes(m.id)}">${esc(m.nom)}</button>`).join("")||`<span class="mut">Aucune machine dans les paramètres.</span>`}</div></div>
     <div id="tpour"></div>
-    ${neuf?"":`<label class="f">Pourquoi cette modification ?<input id="tw" placeholder="erreur d'heure, mauvais poste…"></label>`}
-    <p class="pill p-err" id="terr" style="display:none;margin-top:10px"></p>
-    <button class="btn pr" id="tok">Enregistrer</button>${neuf?"":`<button class="btn" id="tsup">Supprimer cette tranche</button>`}<button class="btn" id="tann">Annuler</button></div>`;
+    ${neuf?"":`<div class="sc"><h2>Pourquoi cette modification ?</h2><input id="tw" placeholder="erreur d'heure, mauvais poste…"></div><button type="button" class="gr1" id="tsup" style="color:#A32D2D">Supprimer cette tranche</button>`}
+    ${neuf&&pre&&pre.chantier?`<button type="button" class="gr1" id="tcc">Changer de dossier</button>`:""}</div>
+    <div class="bas"><p class="pill p-err" id="terr" style="display:none;margin:0 0 8px;font-size:16px;padding:6px 12px"></p><button class="gb1 ok" id="tok">Enregistrer</button></div></div>`;
   const tc=$("#tc"), tp=$("#tp"), err=m=>{ const e=$("#terr"); e.textContent=m; e.style.display=m?"inline-block":"none" };
   const ZP=zonePour(t,d,neuf);
-  tc.onchange=()=>{ t.chantier=tc.value; ZP.dessiner(); t.poste=""; tp.innerHTML=optPostes(t.chantier); $("#tpa").style.display="none" };
-  tp.onchange=()=>{ $("#tpa").style.display=tp.value==="autre"?"":"none" };
-  const dur=()=>{ const a=$("#td").value, b=$("#tf").value; $("#tdur").textContent=a&&b&&enMin(b)>enMin(a)?duree(enMin(b)-enMin(a)):"—"; ZP.heures() }; $("#td").oninput=$("#tf").oninput=dur; dur(); ZP.dessiner();
+  /* postes : ceux prévus ce jour en grands boutons ; la liste complète reste à un toucher */
+  let liste=false; const dessPostes=()=>{ const c=chantierDe(tc.value), P=(c&&c.postes)||[], prev=new Set(prevus.filter(x=>x.c.uid===tc.value).map(x=>x.t.poste)); let L=P.filter(p=>prev.has(p.id)); if(!L.length&&P.length<=6) L=P.slice(); const s=P.find(p=>p.id===tp.value); if(s&&!L.includes(s)) L.push(s);
+    const b=(id,h)=>`<button type="button" class="cx" data-cp="${esc(id)}" aria-pressed="${tp.value===id}">${h}</button>`, reste=P.length>L.length;
+    $("#tpb").innerHTML=L.map(p=>b(p.id,`${p.code?`<span data-notr>${esc(p.code)}</span> `:""}<span>${esc(p.lib)}</span>`)).join("")+(reste&&!liste?`<button type="button" class="cx" id="tpt" style="border-style:dashed">Autre poste du dossier</button>`:"")+b("autre","Autre travail (hors poste du devis)");
+    tp.style.display=reste&&liste?"":"none"; $("#tpa").style.display=tp.value==="autre"?"":"none";
+    $$("[data-cp]",Z).forEach(x=>x.onclick=()=>{ tp.value=x.dataset.cp; dessPostes(); if(x.dataset.cp==="autre") $("#tpl").focus() }); const tt=$("#tpt"); if(tt) tt.onclick=()=>{ liste=true; dessPostes() };
+    const n=c?teinte(c.numero):""; $("#ttd").innerHTML=(c?`<span class="num" style="background:${eclaircir(n,.42)};color:#111B2E" data-notr>${esc(c.numero)}</span><span>${esc(c.nom)}</span>`:"")+`<span data-notr>${esc(jourFr(d))}</span>` };
+  tc.onchange=()=>{ t.chantier=tc.value; ZP.dessiner(); t.poste=""; tp.innerHTML=optPostes(t.chantier); liste=false; dessPostes() };
+  tp.onchange=dessPostes; const tcc=$("#tcc"); if(tcc) tcc.onclick=()=>{ $("#tcw").style.display=""; tcc.remove(); scrollTo(0,0) };
+  const dur=()=>{ const a=$("#td").value, b=$("#tf").value, ok=a&&b&&enMin(b)>enMin(a), m=(S.cfg&&+S.cfg.midi)||30, mi=ok&&enMin(b)>enMin(MIDI_APRES)&&!aMidi({tranches:J.tranches.filter((x,k)=>k!==i)})?m:0, net=ok?Math.max(0,enMin(b)-enMin(a)-mi):0;
+    $("#tdv").textContent=a||"--:--"; $("#tfv").textContent=b||"--:--"; $("#tdur").textContent=ok?duree(net):"—"; $("#tmid").textContent=mi?`${mi} min de midi retirées`:""; $("#tok").textContent=ok?`Enregistrer ${duree(net)}`:"Enregistrer"; ZP.heures() };
+  $("#td").oninput=$("#tf").oninput=dur; dur(); ZP.dessiner(); dessPostes();
+  /* − et + : 5 minutes ; en gardant le doigt appuyé, l'heure défile */
+  const pas=(k,n)=>{ const e=$("#"+k); if(!e) return; const v=e.value?enMin(e.value):450, w=n>0?Math.floor(v/5)*5+n:Math.ceil(v/5)*5+n; e.value=versHM(Math.max(0,Math.min(1435,w))); dur() };
+  $$("[data-pas]",Z).forEach(b=>{ const [k,n]=b.dataset.pas.split("|"); let h=null; const stop=()=>{ clearTimeout(h); h=null };
+    b.onpointerdown=e=>{ if(e.button) return; stop(); pas(k,+n); let c=0; const suite=()=>{ if(!b.isConnected) return; c++; pas(k,c>14?3*n:+n); h=setTimeout(suite,c>14?110:130) }; h=setTimeout(suite,450) };
+    b.onpointerup=b.onpointerleave=b.onpointercancel=stop; b.oncontextmenu=e=>e.preventDefault(); b.onclick=e=>{ if(e.detail===0) pas(k,+n) } });
   const nw=$("#now"); if(nw) nw.onclick=()=>{ $("#tf").value=maintenant5(); dur() };
   $$("[data-m]",Z).forEach(b=>b.onclick=()=>{ const id=b.dataset.m, k=t.machines.indexOf(id); if(k>=0) t.machines.splice(k,1); else t.machines.push(id); b.setAttribute("aria-pressed",k<0) });
   $("#tann").onclick=rendre;
   const su=$("#tsup"); if(su) su.onclick=async()=>{ const L=ZP.avP, ns=L.map(x=>x.nom).join(", "), pt=L.length&&ZP.portee()==="tous"; if(!confirm(!L.length?tr("Supprimer cette tranche ?"):pt?`${tr("Supprimer cette tranche pour vous et vos collègues ?")} (${ns})`:`${tr("Supprimer cette tranche pour vous seul ? Les heures de vos collègues restent.")} (${ns})`)) return; const av=J.tranches.splice(i,1)[0]; (J.corrections=J.corrections||[]).push({le:new Date().toISOString(),quoi:"tranche supprimée",avant:av,pourquoi:$("#tw").value.trim()}); await sauverJour(J);
     if(pt){ for(const x of L) await envoyerPour(d,av,x,true); envoyerFile() } toast("Tranche supprimée"); rendre() };
-  $("#tok").onclick=async()=>{ const a=$("#td").value, b=$("#tf").value, c=chantierDe(tc.value);
+  $("#tok").onclick=async()=>{ $$("input[type=time]",Z).forEach(arrondi5); const a=$("#td").value, b=$("#tf").value, c=chantierDe(tc.value);
     if(!a||!b) return err("Indiquez l'heure de début et de fin"); if(enMin(b)<=enMin(a)) return err("La fin doit être après le début");
     if(d===auj()&&enMin(b)>enMin(maintenant5())+10) return err("La fin ne peut pas être dans le futur");
     if(!c) return err("Choisissez le dossier"); if(!tp.value) return err("Choisissez le poste sur lequel vous avez travaillé");
@@ -509,7 +600,7 @@ function formTranche(J,i,pre){ const Z=$("#Z"), neuf=i<0, d=J.date, Ch=S.plan?S.
 
 /* ---------------- planning (Gantt simplifié de l'ouvrier) ---------------- */
 function vuePlanning(Z){ const P=(S.plan&&S.plan.prevus)||{}, AB=(S.plan&&S.plan.absences)||{}, R=(S.plan&&S.plan.route)||{}, a=auj(); S.agM=S.agM||"sem"; S.agD=S.agD||a; S.agSel=S.agSel||a;
-  const couleur=n=>{ const C=["#1F5FAF","#C2410C","#15803D","#7C3AED","#B91C1C","#0E7490","#A16207","#BE185D"]; let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))>>>0; return C[h%C.length] };
+  const couleur=teinte;
   const lundi=d=>ajJ(d,-((new Date(d+"T12:00").getDay()+6)%7)), m0=S.agD.slice(0,8)+"01";
   const jours=S.agM==="sem"?[...Array(7)].map((_,i)=>ajJ(lundi(S.agD),i)):(()=>{ const d0=lundi(m0); return [...Array(42)].map((_,i)=>ajJ(d0,i)) })();
   const titre=S.agM==="sem"?`${jourFr(jours[0])} → ${jourFr(jours[6])}`:new Date(m0+"T12:00").toLocaleDateString(langue()==="ro"?"ro-RO":langue()==="it"?"it-IT":"fr-BE",{month:"long",year:"numeric"});
@@ -526,7 +617,7 @@ function vuePlanning(Z){ const P=(S.plan&&S.plan.prevus)||{}, AB=(S.plan&&S.plan
   $$("[data-agm]",Z).forEach(b=>b.onclick=()=>{ S.agM=b.dataset.agm; rendre() });
   $$("[data-agn]",Z).forEach(b=>b.onclick=()=>{ const n=+b.dataset.agn; if(S.agM==="sem") S.agD=ajJ(S.agD,7*n); else { const d=new Date(m0+"T12:00"); d.setMonth(d.getMonth()+n); S.agD=d.toISOString().slice(0,10) } rendre() });
   $("#agT",Z).onclick=()=>{ S.agD=a; S.agSel=a; rendre() };
-  const fr=$("#agFr",Z); if(fr) fr.onclick=()=>{ S.vue="route"; (S.ouv=S.ouv||{}); RR.forEach(c=>{ S.ouv[sel+"|"+c.uid]=true }); rendre(); setTimeout(()=>{ const e=document.getElementById("jr-"+sel); if(e) e.scrollIntoView({behavior:"smooth",block:"start"}) },60) } }
+  const fr=$("#agFr",Z); if(fr) fr.onclick=()=>{ S.vue="route"; S.dos=null; S.frA=a; S.frJ=sel===a?null:sel; rendre(); scrollTo(0,0) } }
 
 /* 1.9.11 : liste « à charger » de la feuille de route — cochée par l'ouvrier, envoyée au bureau (et gardée sur le téléphone hors réseau) */
 const CHG=LS.get("charge")||{};
@@ -567,58 +658,102 @@ const QV=LS.get("qvus",{});
 function qNonVues(){ const Rp=(S.plan&&S.plan.reponses)||{}; return (S.qs||[]).filter(q=>Rp[q.id]&&!QV[q.id]) }
 async function qMarquer(id,quoi){ const le=new Date().toISOString(); QV[id]={...(QV[id]||{}),vu:QV[id]&&QV[id].vu||le,...(quoi==="archive"?{archive:le}:{})}; LS.set("qvus",QV); if(DEMO) return;
   await enFile({id:"v:"+id,le,chemin:`${APP.base}/${S.moi.id}/vus/${id}.json`,texte:JSON.stringify({id,ouvrier:S.moi.id,vu:QV[id].vu,archive:QV[id].archive||null},null,1),ecraser:true}); envoyerFile() }
+/* ---------------- 1.12.0 : feuille de route en écrans courts ----------------
+   Ma journée → dossier (À faire / À emporter) → Pointer. Un dossier ouvert prend tout l'écran (la barre du bas est masquée). */
+const TEINTES=["#2F5C8A","#8A4B33","#4A6741","#62508A","#8C3B45","#2F6470","#6B5B4D","#87466B"];
+const teinte=n=>{ let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))>>>0; return TEINTES[h%TEINTES.length] };
+const eclaircir=(c,k)=>"#"+[1,3,5].map(i=>Math.round(255-(255-parseInt(c.slice(i,i+2),16))*k).toString(16).padStart(2,"0")).join("");
+const TRAIT=(p,t=24,e=2.6)=>`<svg aria-hidden="true" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${p}</svg>`;
+const IC={d:'<path d="M9 5l7 7-7 7"/>',g:'<path d="M15 5l-7 7 7 7"/>',b:'<path d="M5 9l7 7 7-7"/>',h:'<path d="M5 15l7-7 7 7"/>',h1:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',lieu:'<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',ok:'<path d="M5 12.5l5 5L19 7"/>'};
+const nbFr=x=>x==null?"":String(x).replace(".",",");
+/* unités lisibles : « 1 FFT » → « Forfait », « PC » → « pièces », « M2 » → « m² » */
+const uniteTxt=(u,q)=>{ const k=String(u||"").trim().toLowerCase().replace(/\.$/,""); if(/^(pc|pce|pcs|pièce|piece|pièces)$/.test(k)) return +q>1?"pièces":"pièce"; if(/^(fft|ff|forfait)$/.test(k)) return "forfait"; if(k==="m2") return "m²"; if(k==="m3") return "m³"; return String(u||"") };
+const qteTxt=(q,u)=>/^(fft|ff|forfait)$/i.test(String(u||"").trim())&&+q===1?`<span>Forfait</span>`:`<span data-notr>${nbFr(q)}</span> <span>${esc(uniteTxt(u,q))}</span>`;
+const PARTJ={am:"matin",pm:"après-midi"};
+/* matériel d'un dossier un jour donné : ce qui est entièrement pris les jours d'avant a disparu ; une même machine pour plusieurs postes = une seule ligne */
+function articlesJour(c,d){ const A=[], K=new Map(); for(const x of c.postes||[]){
+    for(const m of x.mat||[]){ const RL=resteLocal(d,c.uid,x,m); if(m.fait||RL.fait) continue; const reste=RL.reste!=null?RL.reste:m.tot, ok=chargeOk(d,c.uid,x.id,m.k,x.charge), q=chargeQ(d,c.uid,x.id,m.k,x.charge);
+      A.push({L:[{x,m}],des:m.des,rem:m.rem,u:m.u,tot:m.tot,reste,ok,q:q==null?null:+q,complet:ok&&(q==null||reste==null||+q>=+reste),lieu:({depot:"À prendre au dépôt",fournisseur:"À prendre chez le fournisseur",location:"À prendre en location",livraison:"Livré sur le chantier",chantier:"Déjà sur le chantier"})[m.prov]||"À prévoir",ou:m.ou||""}) }
+    for(const m of x.mach||[]){ if(m.fait||resteLocal(d,c.uid,x,m).fait) continue; const loc=m.prov==="location", cle=[m.des,loc,m.ou||"",m.rem||""].join("|"), ok=chargeOk(d,c.uid,x.id,m.k,x.charge); let e=K.get(cle);
+      if(!e){ e={L:[],des:m.des,rem:m.rem,mach:true,ok:true,lieu:loc?"À prendre en location":"À prendre au dépôt",ou:loc?(m.ou||""):""}; K.set(cle,e); A.push(e) } e.L.push({x,m}); e.ok=e.ok&&ok; e.complet=e.ok } }
+  return A }
+/* coche (v : null = tout, nombre = pris en partie, undefined = pas pris) : même envoi au bureau qu'avant, poste par poste */
+function poserCharge(d,uid,art,v){ for(const {x,m} of art.L){ const items={}; [...(x.mat||[]),...(x.mach||[])].forEach(z=>{ if(z.fait||resteLocal(d,uid,x,z).fait) return; if(chargeOk(d,uid,x.id,z.k,x.charge)) items[z.k]=chargeQ(d,uid,x.id,z.k,x.charge)??null }); if(v===undefined) delete items[m.k]; else items[m.k]=v; chargeEnvoyer(d,uid,x.id,items) } }
+async function ouvrirDoc(p){ const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:p}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }
+/* touche « retour » du téléphone : revient à l'écran d'avant au lieu de quitter l'application */
+const retourPret=()=>{ try{ if(!(history.state&&history.state.fr)) history.pushState({fr:1},"") }catch(e){} };
+addEventListener("popstate",()=>{ if(!S.moi) return; if($("#tok")){ if(S.dos) retourPret(); rendre(); return } if(S.rdos){ S.vue="route"; S.dos=S.rdos; S.rdos=null; retourPret(); rendre(); return } if(S.dos){ S.dos=null; rendre(); scrollTo(0,S.yJ||0) } });
+const garderPlace=()=>{ const y=scrollY; rendre(); scrollTo(0,y) };
+function pointerDossier(d,u){ const J=jourDe(d); if(J.prestation!=="Travail"){ toast(tr("Annulez d'abord l'absence de ce jour.")); return } formTranche(J,-1,{chantier:u||""}) }
+const heuresDossier=(d,uid)=>jourDe(d).tranches.filter(t=>t.chantier===uid).reduce((s,t)=>s+Math.max(0,enMin(t.fin)-enMin(t.debut)),0);
+
 function vueRoute(Z){ const R=(S.plan&&S.plan.route)||null; if(!R) return vueRouteAncienne(Z);
-  const nb=x=>x==null?"":String(x).replace(".",","), PART={am:"matin",pm:"après-midi"}, PROV={depot:"Dépôt",livraison:"Livraison chantier",location:"Location",chantier:"Déjà sur chantier"}, qte=(x,u)=>x==null?"":`${nb(x)} ${esc(u||"")}`, a=auj();
-  const poste=(c,x,d)=>`<div class="lig" style="display:block;border-left:4px solid #1F5FAF;padding-left:8px;margin:8px 0">
-      <b>${esc(x.code?x.code+" ":"")}<span>${esc(x.lib)}</span></b>${x.part?` <span class="pill p-att">${esc(PART[x.part]||x.part)}</span>`:""}${x.nbJours>1&&x.jourN>0?` <span class="mut pt">jour ${x.jourN}/${x.nbJours}</span>`:""}
-      ${x.desc?`<details class="pt" style="margin-top:2px"><summary class="mut">Description du poste</summary><div style="white-space:pre-wrap">${esc(x.desc)}</div></details>`:""}
-      ${x.q!=null?`<div class="pt" style="margin-top:4px">Quantité du poste : <b>${qte(x.q,x.u)}</b></div>`:""}
-      ${x.pct!=null?`<div class="pt">Déjà fait : <b>${Math.round(x.pct*100)} %</b>${x.q!=null&&x.pct<1?` · reste ≈ ${qte(Math.round(x.q*(1-x.pct)*10)/10,x.u)}`:""}</div>`:""}
-      ${x.consigne?`<div class="pt" style="margin-top:4px;background:#FFF6D6;border-radius:6px;padding:4px 6px"><b>Consigne</b> : <span>${esc(x.consigne)}</span></div>`:""}
-      ${(x.docs||[]).length?`<div class="pt" style="margin-top:4px"><b>Plans et fiches</b>${x.docs.map(dc=>`<div>📄 <a href="#" data-ouvr="${esc(dosChantier(c)+"/"+dc.rel)}">${nomFichierHTML(dc.nom)}</a></div>`).join("")}</div>`:""}
-      ${(()=>{ const M=(x.mat||[]).filter(m=>!resteLocal(d,c.uid,x,m).fait); return M.length?`<div class="pt" style="margin-top:8px"><b>📦 Matériaux</b>${M.map(m=>ligneChg(d,c.uid,x,m,false)).join("")}</div>`:"" })()}
-      ${(()=>{ const M=(x.mach||[]).filter(m=>!resteLocal(d,c.uid,x,m).fait); return M.length?`<div class="pt" style="margin-top:8px"><b>🚜 Machines et outils</b>${M.map(m=>ligneChg(d,c.uid,x,m,true)).join("")}</div>`:"" })()}
-      </div>`;
-  S.ouv=S.ouv||{}; const moi=(S.moi&&S.moi.nom)||"";
+  const a=auj(), moi=(S.moi&&S.moi.nom)||""; if(S.frA!==a){ S.frA=a; S.frJ=null; S.dos=null }
+  if(S.dos){ const c=(R[S.dos.d]||[]).find(x=>x.uid===S.dos.u); if(c) return vueDossierJour(Z,c,S.dos.d); S.dos=null }
   const passes=[...Array(7)].map((_,i)=>ajJ(a,-7+i)).filter(d=>R[d]||jourDe(d).tranches.length||jourDe(d).prestation!=="Travail"&&LS.get(jourCle(d),null));
   const futurs=Object.keys(R).filter(d=>d>=a).sort(); if(!futurs.includes(a)) futurs.unshift(a);
-  const hCh=(d,uid)=>jourDe(d).tranches.filter(t=>t.chantier===uid).reduce((s,t)=>s+Math.max(0,enMin(t.fin)-enMin(t.debut)),0);
-  const couleur=n=>{ const P=["#1F5FAF","#C2410C","#15803D","#7C3AED","#B91C1C","#0E7490","#A16207","#BE185D"]; let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))>>>0; return P[h%P.length] };
-  const carteJour=d=>{ const L=R[d]||[], J=jourDe(d), passe=d<=a, abs=J.prestation&&J.prestation!=="Travail", NJ=netJour(J), bloque=bloquee(d);
-    return `<div class="carte jr" id="jr-${d}"><div class="jh"><h2>${d===a?"Aujourd'hui":esc(jourFr(d))}</h2>${passe&&!abs&&NJ.brut?`<span class="hchip" title="Total de la journée">⏱ ${duree(NJ.net)}</span>`:""}${annulee(d)?"":bloque?` <span title="Validée par le bureau">🔒</span>`:""}</div>
-      ${annulee(d)?`<p class="pt" style="margin:0 0 6px"><span class="pill" style="background:#E6E8EB;color:#5F6772">⛔ Annulée par le bureau</span>${motifAnn(d)?` <span class="pill" style="background:#E6E8EB;color:#3F4650"><b>${esc(motifAnn(d))}</b></span>`:""}</p>`:""}
-      ${passe&&NJ.midi&&!abs?`<p class="mut pt" style="margin:-4px 0 4px">dont − ${NJ.midi} min de midi</p>`:""}
-      ${passe&&!abs?[...new Set(J.tranches.filter(t=>t.par).map(t=>t.parNom||nomCol(t.par)))].map(n=>`<div class="pt" style="margin:0 0 4px">👤 Pointé par ${esc(n)}</div>`).join("")+htmlPasCompte(J):""}
-      ${abs?`<div style="background:#EDE6FA;border-radius:8px;padding:8px 10px;margin:4px 0"><b>${esc(J.prestation)}</b>${J.remarque?` <span class="mut">· <span>${esc(J.remarque)}</span></span>`:""}${bloque?"":`<button class="btn sm" data-absx="${d}" style="margin:6px 0 0">Annuler l'absence</button>`}</div>`:""}
-      ${L.length?L.map(c=>{ const k=d+"|"+c.uid, ouv=!!S.ouv[k], h=hCh(d,c.uid), avec=(c.equipe||[]).filter(n=>n!==moi), cc=chantierDe(c.uid);
-        return `<div class="chr" style="--c:${couleur(c.numero)}"><div class="tt"><div class="x"><b>${esc(c.numero)} ${esc(c.nom)}</b>${(c.postes||[]).some(x=>x.part)?` <span class="pill p-att">${esc(PART[(c.postes.find(x=>x.part)||{}).part]||"")}</span>`:""}
-            ${avec.length?`<div class="pt">👷 Avec : ${avec.map(esc).join(", ")}</div>`:""}${c.adresse?`<div class="pt mut">📍 ${esc(c.adresse)} · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a></div>`:""}
-            ${(c.consignes||[]).length?`<div class="pt" style="margin-top:4px;background:#FFF6D6;border-radius:6px;padding:3px 6px">📝 <span>${esc(c.consignes[0])}</span></div>`:""}</div>
-            ${h?`<span class="hchip">${duree(h)}</span>`:""}<button class="fl" data-ouv="${esc(k)}" aria-label="Détail">${ouv?"▾":"▸"}</button></div>
-          <div class="acts">${passe&&!abs&&!bloque?`<button class="btn pr" data-pt="${esc(k)}">⏱ Pointer</button>`:""}${cc?`<button class="btn" data-ch="${esc(c.uid)}">📁 Dossier</button>`:""}<button class="btn" data-qq="${esc(c.uid)}">❓ Question</button></div>
-          ${ouv?`<div style="margin-top:6px">${(c.postes||[]).map(x=>poste(c,x,d)).join("")}${(c.autres||[]).length?`<div class="pt mut" style="margin-top:6px"><b>Aussi sur le chantier ce jour</b>${c.autres.map(x=>`<div>• ${esc(x.code?x.code+" ":"")}<span>${esc(x.lib)}</span>${x.st?` — 🔧 ${esc(x.st)}`:(x.qui||[]).length?` — ${x.qui.map(esc).join(", ")}`:""}</div>`).join("")}</div>`:""}</div>`:""}</div>` }).join(""):(abs?"":`<p class="mut" style="margin:4px 0">Pas de chantier prévu.</p>`)}
-      ${passe&&!abs&&!bloque?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${L.length?"":`<button class="btn sm" data-pt="${esc(d)}|">⏱ Pointer un dossier</button>`}<button class="btn sm" data-abs="${d}">Je ne travaille pas ce jour</button></div>`:""}</div>` };
-  const nq=qNonVues();
-  Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration : rien n'est envoyé.</div>`:""}
-    ${nq.length?`<div class="carte" style="border-left:5px solid #D33;display:flex;align-items:center;gap:10px"><span style="font-size:22px">💬</span><div style="flex:1"><b>Le bureau a répondu</b><div class="mut pt">${nq.length} question${nq.length>1?"s":""}</div></div><button class="btn sm pr" id="vq">Voir</button></div>`:""}
-    <div style="display:flex;justify-content:flex-end;margin:0 0 6px"><button class="btn sm" id="autreJ">＋ Autre jour / absence</button></div>
-    ${passes.length?`<details class="carte" ${S.passeOuv?"open":""} id="psd"><summary><b>Jours précédents</b> <span class="mut pt">(${passes.length})</span></summary>${passes.map(carteJour).join("")}</details>`:""}
-    ${futurs.map(carteJour).join("")}`;
-  const psd=$("#psd",Z); if(psd) psd.ontoggle=()=>{ S.passeOuv=psd.open };
+  const jours=[...passes,...futurs]; if(S.frJ&&!jours.includes(S.frJ)){ jours.push(S.frJ); jours.sort() }
+  const d=S.frJ||a, L=R[d]||[], J=jourDe(d), passe=d<=a, abs=J.prestation&&J.prestation!=="Travail", NJ=netJour(J), bloque=bloquee(d), nq=qNonVues();
+  const nbDos=n=>`${n} dossier${n>1?"s":""}`;
+  const puce=j=>{ const x=new Date(j+"T12:00:00"), K=jourDe(j), ab=K.prestation&&K.prestation!=="Travail", n=(R[j]||[]).length, N=netJour(K);
+    const inf=annulee(j)?"Annulé":ab?K.prestation:j<a?duree(N.net):n?nbDos(n):"—";
+    return `<button data-jr="${j}" aria-pressed="${j===d}"><span>${j===a?"Auj.":esc(x.toLocaleDateString(LOCALE(),{weekday:"short"}))}</span><i data-notr>${x.getDate()}${j.slice(0,7)!==a.slice(0,7)?`/${x.getMonth()+1}`:""}</i><span>${esc(inf)}</span></button>` };
+  const carte=c=>{ const t=teinte(c.numero), h=heuresDossier(d,c.uid), avec=(c.equipe||[]).filter(n=>n!==moi), P=c.postes||[], A=articlesJour(c,d), reste=A.filter(x=>!x.complet).length, part=(P.find(x=>x.part)||{}).part, k=esc(c.uid);
+    return `<section class="cd"><button class="ct" data-do="${k}|f" style="background:${eclaircir(t,.16)}"><span><span class="num" style="background:${t}" data-notr>${esc(c.numero)}</span>${part?` <span class="pill p-att">${esc(PARTJ[part]||part)}</span>`:""}<span class="nm">${esc(c.nom)}</span></span>${TRAIT(IC.d,26,3)}</button><div class="cc">
+      <div class="ad"><div>${c.adresse?`<div style="font-weight:600">${esc(c.adresse)}</div>`:`<div class="g">Adresse pas encore indiquée</div>`}${avec.length?`<div class="g">Avec ${avec.map(esc).join(", ")}</div>`:""}</div>${c.adresse?`<a class="bl" href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">${TRAIT(IC.lieu,20,2.4)}<span>Y aller</span></a>`:""}</div>
+      ${(c.consignes||[]).map(x=>`<div class="csg"><b>Consigne :</b> <span>${esc(x)}</span></div>`).join("")}
+      <div class="d2"><button class="tu" data-do="${k}|f" style="background:var(--selp)"><b>${P.length} poste${P.length>1?"s":""}</b><span>à faire</span></button>${!A.length?`<div class="tu" style="background:#F1F3F6;display:flex;align-items:center"><span>Rien à emporter</span></div>`:`<button class="tu" data-do="${k}|e" style="background:${reste?"var(--sab)":"var(--faitp)"}"><b>${reste?`Encore ${reste}`:"Tout est pris"}</b><span>${reste?`à emporter sur ${A.length}`:`${A.length} sur ${A.length}`}</span></button>`}</div>
+      ${h?`<div class="hf1">${duree(h)} pointées</div>`:""}
+      ${passe&&!abs&&!bloque?`<button class="gb1" data-pt="${k}">${TRAIT(IC.h1,23,2.4)}<span>Pointer mes heures</span></button>`:""}</div></section>` };
+  Z.innerHTML=`<div class="fr"><div class="bj" id="bj">${jours.map(puce).join("")}</div>
+    ${DEMO?`<div class="demo">Mode démonstration : rien n'est envoyé.</div>`:""}
+    ${nq.length?`<div class="info" style="display:flex;align-items:center;gap:10px;background:var(--sab)"><div style="flex:1"><b>Le bureau a répondu</b><div class="g">${nq.length} question${nq.length>1?"s":""}</div></div><button class="bl" id="vq">Voir</button></div>`:""}
+    <div class="tj"><div><h1>${d===a?"Aujourd'hui":`<span data-notr>${esc((x=>x[0].toUpperCase()+x.slice(1))(new Date(d+"T12:00:00").toLocaleDateString(LOCALE(),{weekday:"long",day:"numeric",month:"long"})))}</span>`}</h1><div class="g" data-notr>${esc(moi)}</div></div>${L.length?`<span>${nbDos(L.length)}</span>`:""}</div>
+    ${annulee(d)?`<div class="info" style="background:#E6E8EB"><b>⛔ Annulée par le bureau</b>${motifAnn(d)?`<div><b>${esc(motifAnn(d))}</b></div>`:""}</div>`:""}
+    ${passe&&!abs&&NJ.brut?`<div class="info" style="background:var(--faitp);color:#1F4D38"><b>Total ${duree(NJ.net)}</b>${!annulee(d)&&bloque?` <span class="g" style="color:inherit">🔒 <span>Validée par le bureau</span></span>`:""}${NJ.midi?`<div style="font-size:15px">dont − ${NJ.midi} min de midi</div>`:""}</div>`:(!annulee(d)&&bloque?`<div class="info">🔒 <span>Validée par le bureau</span></div>`:"")}
+    ${passe&&!abs?[...new Set(J.tranches.filter(t=>t.par).map(t=>t.parNom||nomCol(t.par)))].map(n=>`<div class="info">👤 Pointé par ${esc(n)}</div>`).join("")+htmlPasCompte(J):""}
+    ${abs?`<div class="info" style="background:#E9E5F1"><b>${esc(J.prestation)}</b>${J.remarque?` <span>· <span>${esc(J.remarque)}</span></span>`:""}${bloque?"":`<button class="gr1" data-absx="${d}" style="display:block;margin-top:8px;width:100%">Annuler l'absence</button>`}</div>`:""}
+    ${L.length?L.map(carte).join(""):(abs?"":`<div class="cd" style="padding:24px 16px;text-align:center;font-weight:600">Pas de chantier prévu.</div>`)}
+    ${passe&&!abs&&!bloque?`<div class="d2" style="margin-bottom:8px"><button class="gr1" data-pt="">${L.length?"Autre dossier":"Pointer un dossier"}</button><button class="gr1" data-abs="${d}">${d===a?"Je suis absent":"J'étais absent"}</button></div>`:""}
+    <button class="gr1" id="autreJ" style="width:100%">Autre jour / absence</button></div>`;
+  { const b=$("#bj",Z), s=b&&b.querySelector("[aria-pressed=true]"); if(s) b.scrollLeft=s.offsetLeft-(b.clientWidth-s.offsetWidth)/2 }
   const vq=$("#vq",Z); if(vq) vq.onclick=()=>{ S.vue="q"; rendre(); scrollTo(0,0) };
-  $$("[data-ouv]",Z).forEach(b=>b.onclick=()=>{ S.ouv[b.dataset.ouv]=!S.ouv[b.dataset.ouv]; const y=scrollY; rendre(); scrollTo(0,y) });
-  $$("[data-pt]",Z).forEach(b=>b.onclick=()=>{ const [d,u]=b.dataset.pt.split("|"); const J=jourDe(d); if(J.prestation!=="Travail"){ toast(tr("Annulez d'abord l'absence de ce jour.")); return } formTranche(J,-1,{chantier:u||""}) });
-  $$("[data-ch]",Z).forEach(b=>b.onclick=()=>{ S.chantier=b.dataset.ch; S.vue="chantier"; rendre(); scrollTo(0,0) });
-  $$("[data-qq]",Z).forEach(b=>b.onclick=()=>{ S.chantier=b.dataset.qq; S.vue="q"; rendre(); scrollTo(0,0) });
+  $$("[data-jr]",Z).forEach(b=>b.onclick=()=>{ S.frJ=b.dataset.jr===a?null:b.dataset.jr; rendre(); scrollTo(0,0) });
+  $$("[data-do]",Z).forEach(b=>b.onclick=()=>{ const [u,o]=b.dataset.do.split("|"); S.yJ=scrollY; S.dos={d,u,o}; S.poOuv=null; retourPret(); rendre(); scrollTo(0,0) });
+  $$("[data-pt]",Z).forEach(b=>b.onclick=()=>pointerDossier(d,b.dataset.pt));
   $$("[data-abs]",Z).forEach(b=>b.onclick=()=>formAbsence(b.dataset.abs));
-  $$("[data-absx]",Z).forEach(b=>b.onclick=async()=>{ const J=jourDe(b.dataset.absx); J.prestation="Travail"; await sauverJour(J); rendre() });
-  $("#autreJ",Z).onclick=()=>formAutreJour();
-  const envoyerPoste=(d,u,tid)=>{ const items={}; $$("[data-chg]",Z).filter(x=>x.dataset.chg.startsWith(d+"|"+u+"|"+tid+"|")&&x.checked).forEach(x=>{ const k=x.dataset.chg.split("|")[3], qi=Z.querySelector(`[data-chq="${CSS.escape(x.dataset.chg)}"]`);
-      let q=null; if(qi){ const v=parseFloat(String(qi.value).replace(",",".")), r=parseFloat(qi.dataset.reste); if(isFinite(v)&&isFinite(r)&&v<r) q=Math.max(0,v) } items[k]=q }); chargeEnvoyer(d,u,tid,items) };
-  $$("[data-chg]",Z).forEach(cb=>cb.onchange=()=>{ const [d,u,tid]=cb.dataset.chg.split("|"); const row=cb.closest("label"), sp=row.querySelector("[data-des]"), qz=Z.querySelector(`[data-chqz="${CSS.escape(cb.dataset.chg)}"]`);
-    if(sp) sp.style.cssText=cb.checked?"text-decoration:line-through;color:#6B7280":""; if(qz) qz.style.display=cb.checked?"flex":"none"; envoyerPoste(d,u,tid); setTimeout(rendreDoux,150) });
-  $$("[data-chq]",Z).forEach(qi=>{ qi.onchange=()=>{ const [d,u,tid]=qi.dataset.chq.split("|"); envoyerPoste(d,u,tid); S.aRendre=true }; qi.onclick=e=>e.stopPropagation() });
-  $$("[data-ouvr]",Z).forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); const w=window.open("","_blank"); try{ const r=await api("files/get_temporary_link",{path:a.dataset.ouvr}); if(w) w.location=r.link; else location.href=r.link }catch(e){ if(w) w.close(); toast("Impossible d'ouvrir le document") } }) }
+  $$("[data-absx]",Z).forEach(b=>b.onclick=async()=>{ const K=jourDe(b.dataset.absx); K.prestation="Travail"; await sauverJour(K); rendre() });
+  $("#autreJ",Z).onclick=()=>formAutreJour() }
+
+function vueDossierJour(Z,c,d){ document.body.classList.add("plein"); const a=auj(), J=jourDe(d), P=c.postes||[], A=articlesJour(c,d), pris=A.filter(x=>x.complet).length, reste=A.length-pris, emp=S.dos.o==="e", t=teinte(c.numero), cc=chantierDe(c.uid), pointable=d<=a&&!(J.prestation&&J.prestation!=="Travail")&&!bloquee(d);
+  if(S.poOuv==null) S.poOuv=P.length===1?P[0].id:"";
+  const poste=x=>{ const plus=!!(x.desc||(x.docs||[]).length), ouv=plus&&S.poOuv===x.id;
+    return `<section class="po"><button class="pe" ${plus?`data-po1="${esc(x.id)}" aria-expanded="${ouv}"`:`disabled style="color:inherit"`}>${x.code?`<span class="cp" data-notr>${esc(x.code)}</span>`:""}<span class="li"><b>${esc(x.lib)}</b><span class="g">${x.q!=null?qteTxt(x.q,x.u):""}${x.part?` <span class="pill p-att">${esc(PARTJ[x.part]||x.part)}</span>`:""}${x.nbJours>1&&x.jourN>0?` <span>· jour ${x.jourN}/${x.nbJours}</span>`:""}</span></span>${plus?`<span style="color:var(--sel);margin-top:5px">${TRAIT(ouv?IC.h:IC.b,24,3)}</span>`:""}</button>
+      ${x.pct!=null||x.consigne||ouv?`<div class="pb">${x.pct!=null?`<div><div class="jg"><i style="width:${Math.min(100,Math.round(x.pct*100))}%"></i></div><div style="font-size:16px;font-weight:600;margin-top:4px"><span>Déjà fait :</span> <span data-notr>${Math.round(x.pct*100)} %</span>${x.q!=null&&x.pct<1?` <span>· reste ≈ ${nbFr(Math.round(x.q*(1-x.pct)*10)/10)} ${esc(uniteTxt(x.u,x.q))}</span>`:""}</div></div>`:""}
+        ${x.consigne?`<div class="csg"><b>Consigne :</b> <span>${esc(x.consigne)}</span></div>`:""}
+        ${ouv&&x.desc?`<div style="white-space:pre-wrap;border-top:1px solid #D9E0EA;padding-top:11px;overflow-wrap:anywhere">${esc(x.desc)}</div>`:""}
+        ${ouv&&(x.docs||[]).length?`<b>Plans et fiches</b>${x.docs.map(k=>`<button class="bl" style="width:100%;justify-content:flex-start;text-align:left;padding:8px 14px;overflow-wrap:anywhere" data-doc="${esc(dosChantier(c)+"/"+k.rel)}">${nomFichierHTML(k.nom)}</button>`).join("")}`:""}</div>`:""}</section>` };
+  const lieux=["À prendre au dépôt","À prendre chez le fournisseur","À prendre en location","À prévoir","Livré sur le chantier","Déjà sur le chantier"], G=new Map(); A.map((x,i)=>({...x,i})).sort((x,y)=>lieux.indexOf(x.lieu)-lieux.indexOf(y.lieu)||x.ou.localeCompare(y.ou)||(!!x.mach)-(!!y.mach)).forEach(x=>{ const k=x.lieu+"|"+x.ou; if(!G.has(k)) G.set(k,[]); G.get(k).push(x) });
+  const ligne=x=>{ const cod=[...new Set(x.L.map(z=>z.x.code).filter(Boolean))], q=x.reste;
+    return `<div class="${x.ok?"on":""}"><button class="mr" data-ma="${x.i}" aria-pressed="${x.ok}"><span class="ca">${x.ok?`<span style="color:#fff;display:flex">${TRAIT(IC.ok,24,4)}</span>`:""}</span><span class="mn"><b>${esc(x.des)}</b>${cod.length?`<span class="g">${cod.length>1?"Postes":"Poste"} ${cod.map(esc).join(", ")}</span>`:""}${x.rem?`<span class="g">${esc(x.rem)}</span>`:""}${!x.mach&&x.tot!=null&&q<x.tot?`<span class="g">(reste sur ${nbFr(x.tot)})</span>`:""}</span>${x.mach?`<span class="mq"><span>machine / outil</span></span>`:q!=null?`<span class="mq"><i style="font-style:normal" data-notr>${nbFr(q)}</i><span>${esc(uniteTxt(x.u,q))}</span></span>`:""}</button>
+      ${x.ok&&!x.mach&&q!=null&&+q>1?`<div class="mp"><span>J'ai pris</span><button class="pm" data-mm="${x.i}|-1" aria-label="Moins">−</button><input inputmode="decimal" data-mi="${x.i}" value="${esc(nbFr(x.q!=null?x.q:q))}" aria-label="J'ai pris"><button class="pm" data-mm="${x.i}|1" aria-label="Plus">+</button></div>`:""}</div>` };
+  Z.innerHTML=`<div class="fr"><div class="dh"><button class="rt1" id="drt">${TRAIT(IC.g,24,3)}<span>Retour à ma journée</span></button><span class="num" style="background:${eclaircir(t,.42)};color:#111B2E" data-notr>${esc(c.numero)}</span>${d===a?"":` <span style="font-weight:600;margin-left:6px" data-notr>${esc(jourFr(d))}</span>`}<h1>${esc(c.nom)}</h1></div>
+    <div class="og"><div class="d2" ${cc?"":`style="grid-template-columns:1fr"`}>${cc?`<button class="gr1" id="dpl">Plans et photos</button>`:""}<button class="gr1" id="dqu">Poser une question</button></div>
+      <div class="tb"><button data-og="f" aria-pressed="${!emp}">À faire (${P.length})</button><button data-og="e" aria-pressed="${emp}">À emporter (${pris}/${A.length})</button></div></div>
+    <div class="co">${emp?(A.length?`<div class="bi" style="background:${reste?"var(--sab)":"var(--faitp)"}">${reste?`Encore ${reste} à prendre`:"Tout est pris, en route !"}<div class="jg"><i style="width:${Math.round(pris/A.length*100)}%"></i></div></div>${[...G].map(([k,X])=>`<h2 class="lx"><span>${k.split("|")[0]}</span>${X[0].ou?` · <span data-notr>${esc(X[0].ou)}</span>`:""}</h2><div class="ma">${X.map(ligne).join("")}</div>`).join("")}`:`<div class="cd" style="padding:24px 16px;text-align:center;font-weight:600">Rien à emporter</div>`)
+      :`${(c.consignes||[]).map(x=>`<div class="csg"><b>Consigne :</b> <span>${esc(x)}</span></div>`).join("")}${P.map(poste).join("")}${(c.autres||[]).length?`<div class="au"><b>Aussi sur le chantier ce jour</b>${c.autres.map(x=>`<div>• ${esc(x.code?x.code+" ":"")}<span>${esc(x.lib)}</span>${x.st?` — 🔧 ${esc(x.st)}`:(x.qui||[]).length?` — ${x.qui.map(esc).join(", ")}`:""}</div>`).join("")}</div>`:""}`}</div>
+    ${pointable?`<div class="bas"><button class="gb1" id="dpt">${TRAIT(IC.h1,23,2.4)}<span>Pointer mes heures</span></button></div>`:""}</div>`;
+  $("#drt",Z).onclick=()=>{ S.dos=null; rendre(); scrollTo(0,S.yJ||0) };
+  $$("[data-og]",Z).forEach(b=>b.onclick=()=>{ S.dos.o=b.dataset.og; rendre(); scrollTo(0,0) });
+  const pl=$("#dpl",Z); if(pl) pl.onclick=()=>{ S.chantier=c.uid; if(!planifie(cc)) S.chOng="tous"; S.rdos=S.dos; S.dos=null; S.vue="chantier"; rendre(); scrollTo(0,0) };
+  $("#dqu",Z).onclick=()=>{ S.chantier=c.uid; S.rdos=S.dos; S.dos=null; S.vue="q"; rendre(); scrollTo(0,0) };
+  const pt=$("#dpt",Z); if(pt) pt.onclick=()=>pointerDossier(d,c.uid);
+  $$("[data-po1]",Z).forEach(b=>b.onclick=()=>{ S.poOuv=S.poOuv===b.dataset.po1?"":b.dataset.po1; garderPlace() });
+  $$("[data-doc]",Z).forEach(b=>b.onclick=()=>ouvrirDoc(b.dataset.doc));
+  const prise=(x,v)=>{ v=Math.round(v*1000)/1000; poserCharge(d,c.uid,x,v<=0?undefined:v>=+x.reste?null:v); garderPlace() };
+  $$("[data-ma]",Z).forEach(b=>b.onclick=()=>{ const x=A[+b.dataset.ma]; poserCharge(d,c.uid,x,x.ok?undefined:null); garderPlace() });
+  $$("[data-mm]",Z).forEach(b=>b.onclick=()=>{ const [i,n]=b.dataset.mm.split("|"), x=A[+i]; prise(x,(x.q!=null?x.q:+x.reste)+ +n) });
+  $$("[data-mi]",Z).forEach(i=>i.onchange=()=>{ const v=parseFloat(String(i.value).replace(",",".")); if(isFinite(v)) prise(A[+i.dataset.mi],v); else garderPlace() }) }
 function vueRouteAncienne(Z){ const J=[0,1,2,3].map(i=>ajJ(auj(),i)), M=id=>((S.cfg&&S.cfg.machines)||[]).find(m=>m.id===id);
   Z.innerHTML=`${DEMO?`<div class="demo">Mode démonstration.</div>`:""}${J.map(d=>{ const L=tachesDuJour(d); return `<div class="carte"><h2>${d===auj()?"Aujourd'hui":esc(jourFr(d))}</h2>${L.length?L.map(({c,t})=>`<div class="lig" style="display:block"><b>${esc(c.numero)} ${esc(c.nom)}</b> · ${esc(t.lib)}<div class="mut pt">${esc(c.adresse||"")}${c.adresse?` · <a href="https://maps.google.com/?q=${encodeURIComponent(c.adresse)}" target="_blank" rel="noopener">itinéraire</a>`:""}</div>
       ${(t.mat||[]).length?`<div class="pt" style="margin-top:4px"><b>Matériaux</b>${t.mat.map(m=>`<div>• ${esc(m.q!=null?m.q+" "+(m.u||""):"")} ${esc(m.des)}</div>`).join("")}</div>`:""}
@@ -716,15 +851,15 @@ function vueQuestions(Z){ const Ch=S.plan?S.plan.chantiers:[], Rp=(S.plan&&S.pla
 /* ---------------- navigation ---------------- */
 const ICO={jour:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',plan:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>',route:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',chantier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',q:'<path d="M8 9h8M8 13h6"/><path d="M4 5h16v11H9l-5 4z"/>'};
 const VUES=[["plan","Planning",vuePlanning],["chantier","Dossier",vueChantier],["route","Feuille de route",vueRoute],["q","Questions",vueQuestions],["jour","Mes heures",vueJour]];
-function rendre(){ const v=VUES.find(x=>x[0]===S.vue)||VUES[2]; LS.set("vue",v[0]); document.body.classList.remove("acc"); $("#titre").textContent=S.moi?v[1]:"GMJ Chantier"; $("#qui").textContent=S.moi?S.moi.nom:"";
+function rendre(){ const v=VUES.find(x=>x[0]===S.vue)||VUES[2]; LS.set("vue",v[0]); document.body.classList.remove("acc","plein"); document.body.classList.toggle("rt",v[0]==="route"&&!!(S.plan&&S.plan.route)); $("#titre").textContent=S.moi?v[1]:"GMJ Chantier"; $("#qui").textContent=S.moi?S.moi.nom:"";
   const nq=qNonVues().length; $("#nav").innerHTML=VUES.map(([k,l])=>`<button data-v="${k}" ${k==="route"?'class="princ"':""} ${k===v[0]?'aria-current="page"':""}>${k==="q"&&nq?`<span class="bdg">${nq}</span>`:""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${l}</button>`).join("");
-  $$("[data-v]").forEach(b=>b.onclick=()=>{ S.vue=b.dataset.v; rendre(); scrollTo(0,0) });
-  try{ v[2]($("#Z")); if(v[0]==="q"&&!DEMO&&mesOuvriers().length>1) $("#Z").insertAdjacentHTML("beforeend",`<button class="btn" onclick="changerOuvrier()">Changer d'ouvrier</button>`) }catch(e){ console.error(e); $("#Z").innerHTML=`<div class="carte"><b>Erreur d'affichage</b><p class="mut">${esc(e.message)}</p></div>` } majEtat() }
+  $$("[data-v]").forEach(b=>b.onclick=()=>{ S.vue=b.dataset.v; S.dos=S.rdos=S.frJ=null; rendre(); scrollTo(0,0) });
+  try{ v[2]($("#Z")); if(S.rdos&&(v[0]==="chantier"||v[0]==="q")){ $("#Z").insertAdjacentHTML("afterbegin",`<button class="btn" id="rdos" style="margin:0 0 10px">‹ <span>Retour au dossier</span></button>`); $("#rdos").onclick=()=>{ S.vue="route"; S.dos=S.rdos; S.rdos=null; rendre(); scrollTo(0,0) } } if(v[0]==="q"&&!DEMO&&mesOuvriers().length>1) $("#Z").insertAdjacentHTML("beforeend",`<button class="btn" onclick="changerOuvrier()">Changer d'ouvrier</button>`) }catch(e){ console.error(e); $("#Z").innerHTML=`<div class="carte"><b>Erreur d'affichage</b><p class="mut">${esc(e.message)}</p></div>` } majEtat() }
 /* ouvriers inscrits sur le compte Dropbox connecté (un compte commun peut en avoir plusieurs) */
 const mesOuvriers=()=>{ const em=(DBX.moi&&DBX.moi.email||"").toLowerCase(); return (S.cfg&&S.cfg.ouvriers||[]).filter(o=>String(o.email||"").toLowerCase()===em) };
 function quiSuisJe(){ const L=mesOuvriers(); if(L.length===1&&!L[0].pin) return L[0]; const id=LS.get("moiId",null); return L.find(o=>o.id===id)||null }
 async function hachePin(id,pin){ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(id+":"+pin)); return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("") }
-function ecranChoixOuvrier(){ document.body.classList.add("acc"); const L=mesOuvriers(); $("#nav").innerHTML="";
+function ecranChoixOuvrier(){ document.body.classList.remove("rt","plein"); document.body.classList.add("acc"); const L=mesOuvriers(); $("#nav").innerHTML="";
   $("#Z").innerHTML=`<div class="carte"><h2>Qui êtes-vous ?</h2><p class="mut">Choisissez votre nom, puis tapez votre code personnel. C'est à faire une seule fois sur ce téléphone.</p>
     <label class="f">Votre nom<select id="qo"><option value="">— Choisir —</option>${L.map(o=>`<option value="${esc(o.id)}">${esc(o.nom)}</option>`).join("")}</select></label>
     <label class="f">Votre code (4 chiffres)<input id="qp" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
@@ -738,7 +873,7 @@ function rangerOuvrier(avant,apres){ LS.set("moiDer",apres); if(!avant||avant===
   for(const k of K) if(CLE_OUV(k)){ localStorage.setItem(P+avant+"§"+k,localStorage.getItem(P+k)); localStorage.removeItem(P+k) }
   for(const k of K) if(k.startsWith(apres+"§")){ localStorage.setItem(P+k.slice(apres.length+1),localStorage.getItem(P+k)); localStorage.removeItem(P+k) } }
 function changerOuvrier(){ if(!confirm(tr("Changer d'ouvrier sur ce téléphone ?"))) return; if(S.moi) LS.set("moiDer",S.moi.id); LS.set("moiId",null); LS.set("plan",null); location.reload() }
-function ecranConnexion(msg){ document.body.classList.add("acc"); $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
+function ecranConnexion(msg){ document.body.classList.remove("rt","plein"); document.body.classList.add("acc"); $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
   <p class="mut pt" style="margin-top:12px">Ajoutez ensuite l'application sur l'écran d'accueil : iPhone : bouton Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil ».</p></div>`; $("#cx").onclick=connecter }
 async function demarrer(){ verifierVersion(); majLangue(); document.documentElement.lang=langue(); if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
   try{ if(!DEMO){ if(await retourConnexion()){ let r=""; try{ r=sessionStorage.getItem("gmjc_retour")||""; sessionStorage.removeItem("gmjc_retour") }catch(e){} if(r&&r.startsWith(location.origin)){ LS.set("root",null); location.replace(r); return } } if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await resoudreChemins(); await charger() } else S.moi=quiSuisJe()
