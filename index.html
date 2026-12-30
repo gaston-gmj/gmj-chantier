@@ -103,7 +103,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.11.5",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.11.6",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -202,7 +202,9 @@ async function connecter(){ const v=[...crypto.getRandomValues(new Uint8Array(48
 async function retourConnexion(){ const p=new URLSearchParams(location.search), code=p.get("code"); if(!code) return false;
   const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams({code,grant_type:"authorization_code",client_id:APP.cle,redirect_uri:redir(),code_verifier:LS.get("pkce","")})});
   history.replaceState(null,"",redir()); if(!r.ok) throw new Error("Connexion Dropbox refusée"); const j=await r.json();
-  DBX.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000}; LS.set("tok",DBX.tok); return true }
+  DBX.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000}; LS.set("tok",DBX.tok);
+  DBX.root=null; DBX.moi=null; CHEMINS=null; ["root","moi","chemins"].forEach(k=>LS.set(k,null));   /* nouvelle connexion : rien de l'ancien compte ne reste */
+  return true }
 async function jeton(){ if(!DBX.tok) throw new Error("non connecté"); if(Date.now()<DBX.tok.exp) return DBX.tok.a;
   const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:DBX.tok.r,client_id:APP.cle})});
   if(!r.ok){ if(r.status===400||r.status===401){ DBX.tok=null; LS.set("tok",null) } throw new Error("Connexion Dropbox expirée") }
@@ -217,7 +219,9 @@ async function resoudreChemins(){ const C={};
   for(const [c,nom,k] of RACINES){ try{ await apiBrut("files/get_metadata",{path:c}); C[k]=c; continue }catch(e){}
     try{ await apiBrut("files/get_metadata",{path:"/"+nom}); C[k]="/"+nom; continue }catch(e){}
     try{ let r=await apiBrut("sharing/list_folders",{limit:300}), E=r.entries||[]; while(r.cursor){ r=await apiBrut("sharing/list_folders/continue",{cursor:r.cursor}); E=E.concat(r.entries||[]) }
-      const f=E.find(x=>String(x.name).toLowerCase()===nom.toLowerCase()); if(f) C[k]=f.path_lower||("ns:"+f.shared_folder_id) }catch(e){} }
+      const f=E.find(x=>String(x.name).toLowerCase()===nom.toLowerCase()); if(f){ C[k]=f.path_lower||("ns:"+f.shared_folder_id); continue }
+      /* le dossier « GMJ Group » entier est partagé, mais rangé ailleurs, renommé, ou pas encore ajouté à ce Dropbox */
+      for(const g of E.filter(x=>/^gmj[ _-]*group/i.test(String(x.name)))){ let ok=false; for(const b of [g.path_lower,"ns:"+g.shared_folder_id]){ if(!b) continue; try{ await apiBrut("files/get_metadata",{path:b+"/"+nom}); C[k]=b+"/"+nom; ok=true; break }catch(e){} } if(ok) break } }catch(e){} }
   CHEMINS=C; LS.set("chemins",C); return C }
 async function api(route,arg,o){ return apiBrut(route,reelArg(arg),o) }
 async function apiBrut(route,arg,{contenu=false,rpcContenu=false,corps=null,brut=false}={}){ const h={Authorization:"Bearer "+await jeton()}; if(DBX.root) h["Dropbox-API-Path-Root"]=enteteSur({".tag":"root",root:DBX.root});
@@ -739,7 +743,9 @@ function ecranConnexion(msg){ document.body.classList.add("acc"); $("#nav").inne
 async function demarrer(){ verifierVersion(); majLangue(); document.documentElement.lang=langue(); if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
   try{ if(!DEMO){ if(await retourConnexion()){ let r=""; try{ r=sessionStorage.getItem("gmjc_retour")||""; sessionStorage.removeItem("gmjc_retour") }catch(e){} if(r&&r.startsWith(location.origin)){ LS.set("root",null); location.replace(r); return } } if(!DBX.tok) return ecranConnexion(); if(navigator.onLine){ if(!DBX.root||!DBX.moi) await initCompte(); await resoudreChemins(); await charger() } else S.moi=quiSuisJe()
       if(!S.moi&&mesOuvriers().length) return ecranChoixOuvrier();
-      if(!S.moi){ $("#Z").innerHTML=`<div class="carte"><h2>Compte non reconnu</h2><p>Le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b> n'est pas encore inscrit comme ouvrier dans la plateforme.</p><p class="mut">Demandez au bureau de l'ajouter (Paramètres › Ouvriers), puis rouvrez l'application.</p><button class="btn" id="dx">Se déconnecter</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); location.reload() }; return } }
+      if(!S.moi&&CHEMINS&&CHEMINS.app&&!S.cfg) throw new Error("La liste des ouvriers n'a pas pu être lue");
+      if(!S.moi&&(!CHEMINS||!CHEMINS.app)){ $("#Z").innerHTML=`<div class="carte"><h2>Dossier partagé introuvable</h2><p>La connexion a réussi avec le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b>, mais ce compte ne voit pas le dossier « GMJ Group ».</p><p class="mut">1. Ouvrez Dropbox avec cette même adresse. 2. Allez dans Partagé et acceptez le dossier « GMJ Group » (ou « Ajouter à mon Dropbox »). 3. Revenez ici et appuyez sur Réessayer.</p><button class="btn pr" id="rx">Réessayer</button><button class="btn" id="dx">Utiliser un autre compte</button></div>`; $("#rx").onclick=()=>location.reload(); $("#dx").onclick=()=>{ ["tok","root","moi","chemins","cfg"].forEach(k=>LS.set(k,null)); location.reload() }; return }
+      if(!S.moi){ $("#Z").innerHTML=`<div class="carte"><h2>Compte non reconnu</h2><p>Le compte Dropbox <b>${esc(DBX.moi&&DBX.moi.email||"?")}</b> n'est pas encore inscrit comme ouvrier dans la plateforme.</p><p class="mut">Demandez au bureau de l'ajouter (Paramètres › Ouvriers), puis rouvrez l'application.</p><button class="btn" id="dx">Se déconnecter</button></div>`; $("#dx").onclick=()=>{ LS.set("tok",null); LS.set("root",null); LS.set("moi",null); LS.set("chemins",null); location.reload() }; return } }
     else await charger();
     rendre(); envoyerFile() }
   catch(e){ console.error(e); if(!DBX.tok) return ecranConnexion(e.message); if(S.plan&&S.moi) return rendre(); $("#Z").innerHTML=`<div class="carte"><b>Problème de connexion</b><p class="mut">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>` } }
