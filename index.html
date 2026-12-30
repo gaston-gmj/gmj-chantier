@@ -103,7 +103,7 @@ a{color:var(--acc)}
    Photos → directement dans le dossier du chantier (sous-dossier « photos » des paramètres), nom d'origine conservé.
    Sans réseau : tout est gardé sur le téléphone et envoyé au retour de la connexion.
    ===================================================================== */
-const APP={version:"1.11.4",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
+const APP={version:"1.11.5",cle:"b2c4vg1bpjtfl7n",              /* clé de l'app Dropbox (renseignée à la mise en ligne) */
   base:"/GMJ Group/_App chantier"};
 const DEMO=!APP.cle||/[?&]demo=1/.test(location.search);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -302,7 +302,7 @@ const colJour=d=>{ const M=new Map(); (jourDe(d).tranches||[]).forEach(t=>(t.pou
 /* choix « moi seul » (par défaut) ou « moi et mes collègues » : les heures des autres ne changent jamais sans ce choix */
 const choixPortee=(nom,L,v)=>`<div style="border:1px solid var(--bord);border-radius:12px;padding:10px 12px;margin-top:12px"><b>Cette modification concerne</b>${[["moi",`<span>Moi seul</span>`,`<div class="mut pt">Les heures de vos collègues ne changent pas.</div>`],["tous",`<span>Moi et</span> <span data-notr>${L.map(x=>esc(x.nom)).join(", ")}</span>`,""]].map(([k,l,h])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0 0;font-weight:400"><input type="radio" name="${nom}" value="${k}" ${v===k?"checked":""} style="width:22px;height:22px;margin:0;flex:none"><span style="min-width:0">${l}${h}</span></label>`).join("")}</div>`;
 async function demanderModif(d,motif,portee){ const le=new Date().toISOString(), autres=colJour(d); portee=portee==="tous"&&autres.length?"tous":"moi"; LS.set("dem:"+d,{le,motif,portee}); if(DEMO){ toast(tr("Demande de modification envoyée")); return }
-  await enFile({id:"d:"+d,le,chemin:`${APP.base}/${S.moi.id}/demandes/${d}.json`,texte:JSON.stringify({date:d,motif,portee,autres:portee==="tous"?autres:[],le,ouvrier:S.moi.id,langue:langue(),app:APP.version},null,1),ecraser:true}); envoyerFile(); toast(tr("Demande de modification envoyée")) }
+  await enFile({id:"d:"+S.moi.id+":"+d,le,chemin:`${APP.base}/${S.moi.id}/demandes/${d}.json`,texte:JSON.stringify({date:d,motif,portee,autres:portee==="tous"?autres:[],le,ouvrier:S.moi.id,langue:langue(),app:APP.version},null,1),ecraser:true}); envoyerFile(); toast(tr("Demande de modification envoyée")) }
 /* corrections faites par le bureau (planning.json « corriges ») : elles remplacent la journée sur le téléphone, une seule fois */
 /* 1.10.1 : une journée validée par le bureau = la version validée, aussi sur le téléphone (une seule vérité) */
 function appliquerValides(){ const V=(S.plan&&S.plan.validesCont)||{}, sig=x=>JSON.stringify([(x.tranches||[]).map(t=>[t.debut,t.fin,t.chantier,t.poste]),x.prestation||"Travail"]);
@@ -312,7 +312,7 @@ function appliquerCorrections(){ appliquerValides(); const C=(S.plan&&S.plan.cor
 async function positionGPS(){ if(!(S.cfg&&S.cfg.gps)||!navigator.geolocation) return null;
   return new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})) }
 async function sauverJour(J){ if(annulee(J.date)){ toast(tr("Cette journée est annulée par le bureau : demandez une modification.")); return } if(valide(J.date)){ toast(tr("Cette journée est validée par le bureau : demandez une modification.")); return } if(J.corrigeBureau){ J.corrigeBureau=false; J.supprimeBureau=false; J.modifApresCorrection=true } mettrePour(J); J.maj=new Date().toISOString(); J.ouvrier=S.moi&&S.moi.id; J.app=APP.version; J.tranches.sort((a,b)=>a.debut.localeCompare(b.debut)); LS.set(jourCle(J.date),J);
-  if(DEMO) return; await enFile({id:"p:"+J.date,le:J.maj,chemin:`${APP.base}/${S.moi.id}/pointages/${J.date}.json`,texte:JSON.stringify(J,null,1),ecraser:true}); envoyerFile() }
+  if(DEMO) return; await enFile({id:"p:"+S.moi.id+":"+J.date,le:J.maj,chemin:`${APP.base}/${S.moi.id}/pointages/${J.date}.json`,texte:JSON.stringify(J,null,1),ecraser:true}); envoyerFile() }
 const planifie=c=>(c.taches||[]).length>0;
 /* dossier du chantier visible par les ouvriers (« Dossiers ouvriers/00021_SIMONS ») : jamais le dossier client */
 const dosChantier=c=>c&&c.dossierOuv?`/GMJ Group/Dossiers ouvriers/${c.dossierOuv}`:"";
@@ -727,8 +727,13 @@ function ecranChoixOuvrier(){ document.body.classList.add("acc"); const L=mesOuv
     <p class="pill p-err" id="qe" hidden></p><button class="btn pr" id="qv">Valider</button></div>`;
   $("#qv").onclick=async()=>{ const o=L.find(x=>x.id===$("#qo").value), e=$("#qe"); e.hidden=true; if(!o){ e.textContent="Choisissez votre nom"; e.hidden=false; return }
     if(o.pin&&await hachePin(o.id,$("#qp").value.trim())!==o.pin){ e.textContent="Code incorrect"; e.hidden=false; return }
-    LS.set("moiId",o.id); LS.set("plan",null); S.plan=null; location.reload() } }
-function changerOuvrier(){ if(!confirm(tr("Changer d'ouvrier sur ce téléphone ?"))) return; LS.set("moiId",null); LS.set("plan",null); location.reload() }
+    rangerOuvrier(LS.get("moiDer",null),o.id); LS.set("moiId",o.id); LS.set("plan",null); S.plan=null; location.reload() } }
+/* un même téléphone pour plusieurs ouvriers : les journées, demandes et questions de chacun sont rangées à part (« <ouvrier>§… ») et reviennent quand il se reconnecte */
+const CLE_OUV=k=>/^(jour:|dem:)/.test(k)||["pour","pourRev","qs","qvus","charge","lang"].includes(k);
+function rangerOuvrier(avant,apres){ LS.set("moiDer",apres); if(!avant||avant===apres) return; const P="gmjc:", K=[...Array(localStorage.length)].map((_,i)=>localStorage.key(i)).filter(k=>k&&k.startsWith(P)).map(k=>k.slice(P.length));
+  for(const k of K) if(CLE_OUV(k)){ localStorage.setItem(P+avant+"§"+k,localStorage.getItem(P+k)); localStorage.removeItem(P+k) }
+  for(const k of K) if(k.startsWith(apres+"§")){ localStorage.setItem(P+k.slice(apres.length+1),localStorage.getItem(P+k)); localStorage.removeItem(P+k) } }
+function changerOuvrier(){ if(!confirm(tr("Changer d'ouvrier sur ce téléphone ?"))) return; if(S.moi) LS.set("moiDer",S.moi.id); LS.set("moiId",null); LS.set("plan",null); location.reload() }
 function ecranConnexion(msg){ document.body.classList.add("acc"); $("#nav").innerHTML=""; $("#Z").innerHTML=`<div class="carte"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Dropbox de la société. C'est à faire une seule fois sur ce téléphone.</p>${msg?`<p class="pill p-err">${esc(msg)}</p>`:""}<button class="btn pr" id="cx">Se connecter avec Dropbox</button>
   <p class="mut pt" style="margin-top:12px">Ajoutez ensuite l'application sur l'écran d'accueil : iPhone : bouton Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil ».</p></div>`; $("#cx").onclick=connecter }
 async function demarrer(){ verifierVersion(); majLangue(); document.documentElement.lang=langue(); if("serviceWorker" in navigator&&!DEMO) navigator.serviceWorker.register("sw.js").catch(()=>{});
